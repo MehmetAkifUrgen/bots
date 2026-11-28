@@ -214,18 +214,18 @@ def format_dual_4h_message(
         trade_block = f"\nℹ️ <i>{html.escape(str(trade_note))}</i>\n"
 
     if is_long:
-        tp1 = entry * 1.015
-        sl_close = entry * (1.0 - 0.025)
-        sl_hard = entry * (1.0 - 0.025)
+        tp1 = entry * 1.01
+        sl_close = entry * (1.0 - 0.022)
+        sl_hard = entry * (1.0 - 0.030)
         timing_tag = f"Son {long_window_min}dk Mum Kapanışı" if long_window_min > 0 else "Anlık Giriş"
         return (
             f"🟠 <b>[{tf_short} FUTURES v3] KESİN LONG (5/5)</b>\n"
             f"🪙 <b>{res.symbol}</b> | <code>{tf_label}</code>\n"
             f"━━━━━━━━━━━━━━━━━━━━\n"
             f"💵 <b>Giriş:</b> <code>{fmt_price(entry)}</code> (Anlık: <code>{fmt_price(res.price)}</code>)\n"
-            f"🎯 <b>TP1 (%50 Kâr Al):</b> <code>{fmt_price(tp1)}</code> (<b>+1.50%</b>)\n"
+            f"🎯 <b>TP1 (%50 Kâr Al):</b> <code>{fmt_price(tp1)}</code> (<b>+1.00%</b>)\n"
             f"🚀 <b>Kalan %50:</b> +%0.15 Garanti Kilit + Zirveden <b>%1.10</b> Trailing\n"
-            f"🛑 <b>Stop:</b> <code>{fmt_price(sl_close)}</code> (-%2.50 Kapanış) | Acil Fitil: <code>{fmt_price(sl_hard)}</code> (-%2.50)\n"
+            f"🛑 <b>Stop:</b> <code>{fmt_price(sl_close)}</code> (-%2.20 Kapanış) | Acil Fitil: <code>{fmt_price(sl_hard)}</code> (-%3.00)\n"
             f"📈 <b>{tf_short} Backtest:</b> <b>%{ev.win_rate:.1f} Başarı</b> ({ev.win_trades}/{ev.total_trades}) | <b>Getiri: %{ev.total_profit_pct:+.1f}</b>\n"
             f"{trade_block}"
             f"━━━━━━━━━━━━━━━━━━━━\n"
@@ -932,8 +932,8 @@ class TelegramNotifier:
     def process_4h_alert_only(
         self,
         results: list[Coin4hResult],
-        min_win_rate: float = 65.0,
-        min_profit_pct: float = 250.0,
+        min_win_rate: float = 70.0,
+        min_profit_pct: float = 300.0,
         dry_run: bool = False,
         trader: BinanceTrader | None = None,
         dual_mode: bool = True,
@@ -941,8 +941,8 @@ class TelegramNotifier:
         long_entry_window_minutes: int | None = None,
         short_entry_window_minutes: int | None = None,
         short_top_gainers: int = 20,
-        long_min_win_rate: float = 65.0,
-        long_min_profit_pct: float = 250.0,
+        long_min_win_rate: float = 70.0,
+        long_min_profit_pct: float = 300.0,
         enable_short: bool = False,
     ) -> dict:
         """Process 4H signals: LONG on 4H Pine 5/5 (WR>=65%, Profit>=300%, instant), SHORT on 4H 5/5 + EMA200 (last 15m)."""
@@ -990,7 +990,7 @@ class TelegramNotifier:
                         v3_reason: str | None = None
                         v3_is_stop = False
                         if not tp1_hit and close_sl_px > 0 and ev_curr.prev_bar_close < close_sl_px:
-                            v3_reason = f"STOP ({tf_s} Kapanış -%2.50)"
+                            v3_reason = f"STOP ({tf_s} Kapanış -%2.20)"
                             v3_is_stop = True
                         elif ev_curr.prev_bar_real_sell:
                             v3_reason = "TREND BİTTİ (KAPAT)"
@@ -1205,19 +1205,19 @@ class TelegramNotifier:
                                 res.symbol,
                                 res.price,
                                 trader.max_usd,
-                                tp_price=res.price * 1.015,
-                                sl_price=res.price * 0.975,
+                                tp_price=res.price * 1.01,
+                                sl_price=res.price * 0.97,
                                 side="LONG",
                                 use_trailing=False,
                                 be_trigger_pct=0.0,
                                 entry_bar_open_time=ev.bar_open_time,
                                 allow_wide_sl=True,
                                 v3_mode=True,
-                                tp1_pct=1.50,
+                                tp1_pct=1.00,
                                 fee_buffer_pct=0.15,
                                 trail_dist_pct=1.10,
-                                close_stop_pct=2.50,
-                                hard_stop_pct=2.50,
+                                close_stop_pct=2.20,
+                                hard_stop_pct=3.00,
                             )
                         elif use_short_15m_mode and sev_15m is not None:
                             trade_exec = trader.open_position(

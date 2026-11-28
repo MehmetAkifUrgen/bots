@@ -72,14 +72,14 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--min-win-rate",
         type=float,
-        default=float(os.getenv("MIN_WIN_RATE", "65.0")),
-        help="Minimum coin başarı oranı yüzdesi (varsayılan: 65.0)",
+        default=float(os.getenv("MIN_WIN_RATE", "70.0")),
+        help="Minimum coin başarı oranı yüzdesi (varsayılan: 70.0)",
     )
     p.add_argument(
         "--min-profit-pct",
         type=float,
-        default=float(os.getenv("MIN_PROFIT_PCT", "250.0")),
-        help="Minimum coin toplam getiri yüzdesi (varsayılan: 250.0)",
+        default=float(os.getenv("MIN_PROFIT_PCT", "300.0")),
+        help="Minimum coin toplam getiri yüzdesi (varsayılan: 300.0)",
     )
     p.add_argument(
         "--limit",
@@ -253,7 +253,7 @@ def _process_silent_real_v3(
     except Exception as exc:
         print(f"  [SESSİZ GERÇEK] manage hatası: {exc}")
 
-    # 1) Confirmed bar exits (-2.50% close stop & TREND BİTTİ) even when paused
+    # 1) Confirmed bar exits (-2.20% close stop & TREND BİTTİ) even when paused
     for res in results:
         pos = real_trader._state.get("open_positions", {}).get(res.symbol)
         if not pos or not pos.get("v3_mode"):
@@ -267,7 +267,7 @@ def _process_silent_real_v3(
             v3_reason: str | None = None
             v3_stop = False
             if not tp1_hit and close_sl_px > 0 and ev_curr.prev_bar_close < close_sl_px:
-                v3_reason = f"STOP ({tf_s} Kapanış -%2.50)"
+                v3_reason = f"STOP ({tf_s} Kapanış -%2.20)"
                 v3_stop = True
             elif ev_curr.prev_bar_real_sell:
                 v3_reason = "TREND BİTTİ (KAPAT)"
@@ -311,19 +311,19 @@ def _process_silent_real_v3(
                 res.symbol,
                 res.price,
                 real_trader.max_usd,
-                tp_price=res.price * 1.015,
-                sl_price=res.price * 0.975,
+                tp_price=res.price * 1.01,
+                sl_price=res.price * 0.97,
                 side="LONG",
                 use_trailing=False,
                 be_trigger_pct=0.0,
                 entry_bar_open_time=ev.bar_open_time,
                 allow_wide_sl=True,
                 v3_mode=True,
-                tp1_pct=1.50,
+                tp1_pct=1.00,
                 fee_buffer_pct=0.15,
                 trail_dist_pct=1.10,
-                close_stop_pct=2.50,
-                hard_stop_pct=2.50,
+                close_stop_pct=2.20,
+                hard_stop_pct=3.00,
             )
             if tex:
                 seen_sigs[sig_key] = int(time.time())
@@ -504,8 +504,8 @@ def main() -> None:
 
     long_window_min = int(os.getenv("LONG_ENTRY_WINDOW_MINUTES", "0"))
     short_window_min = int(os.getenv("SHORT_ENTRY_WINDOW_MINUTES", "15"))
-    long_min_wr = float(os.getenv("LONG_MIN_WIN_RATE", "65.0"))
-    long_min_profit = float(os.getenv("LONG_MIN_PROFIT_PCT", "250.0"))
+    long_min_wr = float(os.getenv("LONG_MIN_WIN_RATE", "70.0"))
+    long_min_profit = float(os.getenv("LONG_MIN_PROFIT_PCT", "300.0"))
     effective_poll = min(args.poll_seconds, 60)
 
     scan_interval = os.getenv("V3_TIMEFRAME", "1h").strip().lower()
