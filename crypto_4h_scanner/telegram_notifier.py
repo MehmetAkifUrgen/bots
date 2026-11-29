@@ -1156,7 +1156,7 @@ class TelegramNotifier:
                 ev = short_ev
                 tf_used = res.timeframe
                 if (
-                    long_ev.orange_trigger
+                    long_ev.prev_bar_orange_trigger
                     and long_ev.win_rate >= long_min_win_rate
                     and long_ev.total_profit_pct >= long_min_profit_pct
                 ):

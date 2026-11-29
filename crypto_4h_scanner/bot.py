@@ -297,13 +297,13 @@ def _process_silent_real_v3(
 
     for res in results:
         ev = res.evaluation
-        if not (ev.orange_trigger and ev.win_rate >= long_min_wr and ev.total_profit_pct >= long_min_profit):
+        if not (ev.prev_bar_orange_trigger and ev.win_rate >= long_min_wr and ev.total_profit_pct >= long_min_profit):
             continue
         if win_ms > 0 and ev.bar_close_time > 0:
             rem_ms = ev.bar_close_time - now_ms
             if not (-60_000 <= rem_ms <= win_ms):
                 continue
-        sig_key = f"{res.symbol}:{ev.bar_open_time}"
+        sig_key = f"{res.symbol}:{ev.prev_bar_open_time or ev.bar_open_time}"
         if sig_key in seen_sigs:
             continue
         try:
@@ -605,14 +605,14 @@ def main() -> None:
             long_now = sum(
                 1
                 for r in results
-                if r.evaluation.orange_trigger
+                if r.evaluation.prev_bar_orange_trigger
                 and r.evaluation.win_rate >= long_min_wr
                 and r.evaluation.total_profit_pct >= long_min_profit
             )
             tradifi_long_now = sum(
                 1
                 for r in tradifi_results
-                if r.evaluation.orange_trigger
+                if r.evaluation.prev_bar_orange_trigger
                 and r.evaluation.win_rate >= long_min_wr
                 and r.evaluation.total_profit_pct >= long_min_profit
             )

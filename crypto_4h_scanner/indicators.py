@@ -54,6 +54,7 @@ class SystemEvaluation:
     prev_bar_open_time: int = 0
     prev_bar_close: float = 0.0
     prev_bar_real_sell: bool = False
+    prev_bar_orange_trigger: bool = False
 
 
 @dataclass(frozen=True)
@@ -1123,6 +1124,7 @@ def evaluate_futures_v3_system(
     last_first3 = last_all5 = False
     last_real_sell = False
     prev_real_sell = False
+    prev_orange_fired = False
     last_ema200_bull = False
     last_ema200_bear = False
 
@@ -1265,6 +1267,7 @@ def evaluate_futures_v3_system(
 
         if i == n - 2:
             prev_real_sell = real_sell
+            prev_orange_fired = orange_fired
         if i == n - 1:
             last_green_fired = green_fired
             last_orange_fired = orange_fired
@@ -1327,6 +1330,7 @@ def evaluate_futures_v3_system(
         prev_bar_open_time=prev_bar_ts,
         prev_bar_close=prev_bar_c,
         prev_bar_real_sell=prev_real_sell,
+        prev_bar_orange_trigger=prev_orange_fired,
     )
 
 

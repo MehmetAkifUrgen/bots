@@ -611,6 +611,7 @@ class TestBinanceTrader(unittest.TestCase):
                     "all_five_sell": False,
                     "short_5_trigger": False,
                     "orange_trigger": True,
+                    "prev_bar_orange_trigger": True,
                     "tp_level": 106.0,
                     "win_rate": 70.0,
                     "total_profit_pct": 250.0,  # Below 300% -> must NOT enter
@@ -740,7 +741,7 @@ class TestBinanceTrader(unittest.TestCase):
 
             now_ms = int(_time.time() * 1000)
             bar1_open = 1_700_000_000_000
-            ev_entry = SystemEvaluation(
+            ev_unconfirmed = SystemEvaluation(
                 bar_open_time=bar1_open,
                 bar_close_time=now_ms + 180 * 60_000,
                 price=100.0,
@@ -751,6 +752,27 @@ class TestBinanceTrader(unittest.TestCase):
                 in_green_pos=True, in_orange_pos=True, be_locked=False,
                 entry_price=100.0, tp_level=101.0, sl_level=97.8, next_res=101.0, prev_sup=97.8,
                 total_trades=40, win_trades=30, win_rate=75.0, total_profit_pct=350.0,
+                prev_bar_orange_trigger=False,
+            )
+            res_unconf = Coin4hResult("ETHUSDT", "papi", 100.0, 4.0, 200_000_000.0, ev_unconfirmed, timeframe="4h")
+            st_unconf = notifier.process_4h_alert_only(
+                [res_unconf], trader=trader, dual_mode=True, long_entry_window_minutes=0
+            )
+            self.assertEqual(st_unconf["orders_opened"], 0)
+
+            ev_entry = SystemEvaluation(
+                bar_open_time=bar1_open,
+                bar_close_time=now_ms + 180 * 60_000,
+                price=100.0,
+                cond1_buy=True, cond2_buy=True, cond3_buy=True, cond4_buy=True, cond5_buy=True,
+                trend_ok=True, first_three_buy=True, all_five_buy=True,
+                green_trigger=True, orange_trigger=False, exit_trigger=False,
+                exit_reason=None, exit_price=None, exit_trade_pct=None,
+                in_green_pos=True, in_orange_pos=True, be_locked=False,
+                entry_price=100.0, tp_level=101.0, sl_level=97.8, next_res=101.0, prev_sup=97.8,
+                total_trades=40, win_trades=30, win_rate=75.0, total_profit_pct=350.0,
+                prev_bar_open_time=bar1_open - 3600_000,
+                prev_bar_orange_trigger=True,
             )
             res_eth = Coin4hResult("ETHUSDT", "papi", 100.0, 4.0, 200_000_000.0, ev_entry, timeframe="4h")
             st_open = notifier.process_4h_alert_only(
@@ -1069,6 +1091,7 @@ class TestBinanceTrader(unittest.TestCase):
                 in_green_pos=True, in_orange_pos=True, be_locked=False,
                 entry_price=100.0, tp_level=101.0, sl_level=97.8, next_res=101.0, prev_sup=97.8,
                 total_trades=20, win_trades=15, win_rate=75.0, total_profit_pct=350.0,
+                prev_bar_orange_trigger=True,
             )
             res = Coin4hResult("SOLUSDT", "papi", 100.0, 2.0, 200_000_000.0, ev_long, timeframe="4h")
             st = notifier.process_4h_alert_only([res], trader=trader, dual_mode=True)
@@ -1252,6 +1275,7 @@ class TestBinanceTrader(unittest.TestCase):
                 in_green_pos=True, in_orange_pos=True, be_locked=False,
                 entry_price=10.0, tp_level=10.1, sl_level=9.78, next_res=10.1, prev_sup=9.78,
                 total_trades=30, win_trades=24, win_rate=80.0, total_profit_pct=420.0,
+                prev_bar_orange_trigger=True,
             )
             results = [
                 Coin4hResult(sym, "papi", 10.0, 4.0, 100_000_000.0, ev_v3, timeframe="4h")
