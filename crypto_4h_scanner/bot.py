@@ -513,6 +513,10 @@ def main() -> None:
         scan_interval = "1h"
     tf_badge_tr = "1S" if scan_interval == "1h" else "4S"
 
+    # Pre-close scan window: only scan in the last N minutes before the candle closes.
+    # e.g. PRE_CLOSE_SCAN_MINUTES=14 -> scan from XX:46 to XX:00 (1h), skip XX:00-XX:46.
+    pre_close_scan_min = int(os.getenv("PRE_CLOSE_SCAN_MINUTES", "14"))
+
     enable_short = os.getenv("ENABLE_SHORT", "false").strip().lower() in ("1", "true", "yes")
     short_top_n = int(os.getenv("SHORT_TOP_GAINERS", "20")) or 20
     mode_badge = f"SANAL TEST (${paper_balance:g}, Komisyon %{taker_fee_pct:g}x2)" if paper_mode else "GERÇEK BİNANCE"
@@ -525,13 +529,54 @@ def main() -> None:
         f"[{datetime.now().strftime('%H:%M:%S')}] {tf_badge_tr} ({scan_interval.upper()}) Futures v3 Botu başlatıldı | "
         f"Piyasa={args.market.upper()} | OtoAlım={trade_mode_str} | "
         f"LONG={tf_badge_tr} 5/5 (WR>=%{long_min_wr:g}, Getiri>=%{long_min_profit:g}, %50 TP1 + %50 Trailing) | "
-        f"SHORT={'AÇIK' if enable_short else 'KAPALI'} | Periyot={effective_poll}sn"
+        f"SHORT={'AÇIK' if enable_short else 'KAPALI'} | Periyot={effective_poll}sn | "
+        f"TaramaPenceresi=kapanışa {pre_close_scan_min}dk kala"
     )
+
+    def _in_scan_window(pre_close_min: int, interval: str) -> bool:
+        """Return True when current UTC time is within the pre-close scan window.
+
+        For 1h candles with pre_close_min=14: scan from XX:46 to XX:59.
+        For 4h candles with pre_close_min=14: scan from XX:46 to XX:59 of hours 3,7,11,15,19,23.
+        If pre_close_min <= 0, always scan (disabled).
+        """
+        if pre_close_min <= 0:
+            return True
+        now = datetime.now(timezone.utc)
+        if interval == "4h":
+            candle_hours = 4
+            candle_start_hour = (now.hour // candle_hours) * candle_hours
+            minutes_into_candle = (now.hour - candle_start_hour) * 60 + now.minute
+            candle_total_minutes = candle_hours * 60
+        else:  # 1h
+            minutes_into_candle = now.minute
+            candle_total_minutes = 60
+        remaining = candle_total_minutes - minutes_into_candle
+        return remaining <= pre_close_min
 
     while True:
         try:
             if trader is None:
                 notifier.poll_commands(None)
+
+            # Pre-close scan window check
+            should_scan = _in_scan_window(pre_close_scan_min, scan_interval)
+            if not should_scan:
+                now_dt = datetime.now(timezone.utc)
+                if scan_interval == "1h":
+                    scan_start_min = 60 - pre_close_scan_min
+                    wait_until = f"XX:{scan_start_min:02d}"
+                else:
+                    scan_start_min = 240 - pre_close_scan_min
+                    wait_until = f"{scan_start_min}dk sonra"
+                print(
+                    f"[{datetime.now().strftime('%H:%M:%S')}] "
+                    f"Tarama penceresi dışında (kapanışa {pre_close_scan_min}dk kala taranacak, "
+                    f"şimdi dk:{now_dt.minute:02d}) — bekleniyor..."
+                )
+                time.sleep(max(30, effective_poll))
+                continue
+
             open_short_syms: set[str] = set()
             if trader is not None:
                 open_short_syms = {
