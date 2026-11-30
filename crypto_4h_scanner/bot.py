@@ -370,8 +370,8 @@ def main() -> None:
         print("Telegram test:", "OK" if ok else "FAILED")
         return
 
-    paper_mode = False
-    silent_real_env = False
+    paper_mode = True
+    silent_real_env = os.getenv("SILENT_REAL_TRADE", "true").strip().lower() not in ("0", "false", "no")
     enable_tradifi = False
     paper_balance = float(os.getenv("PAPER_BALANCE_USD", "100.0"))
     paper_min_usd = float(os.getenv("PAPER_MIN_USD", "100.0"))
@@ -402,14 +402,19 @@ def main() -> None:
     trader: BinanceTrader | None = None
     tradifi_trader: BinanceTrader | None = None
     real_trader: BinanceTrader | None = None
-    if auto_trade_env and not args.no_auto_trade and (api_key and api_secret):
+    if auto_trade_env and not args.no_auto_trade and (paper_mode or (api_key and api_secret)):
+        trade_state_path = (
+            Path(__file__).resolve().parent / "paper_trade_state.json"
+            if paper_mode
+            else DEFAULT_TRADE_STATE_FILE
+        )
         trader = BinanceTrader(
             api_key=api_key,
             api_secret=api_secret,
             market=args.market,
-            min_usd=real_min_usd,
-            max_usd=real_max_usd,
-            max_positions=real_max_pos,
+            min_usd=paper_min_usd,
+            max_usd=paper_max_usd,
+            max_positions=paper_max_pos,
             leverage=real_max_lev,
             max_leverage=real_max_lev,
             stop_loss_pct=float(os.getenv("STOP_LOSS_PCT", "1.5")),
@@ -420,11 +425,12 @@ def main() -> None:
             symbol_stop_cooldown_minutes=240,
             signal_cancel_stop_usd=float(os.getenv("SIGNAL_CANCEL_STOP_USD", "1.5")),
             risk_per_trade_pct=0.0,
-            state_file=DEFAULT_TRADE_STATE_FILE,
+            state_file=trade_state_path,
             proxy_url=proxy_url,
-            paper_mode=False,
+            paper_mode=paper_mode,
+            paper_balance_usd=paper_balance,
             taker_fee_pct=taker_fee_pct,
-            wallet_name="GERÇEK",
+            wallet_name="KRİPTO",
             high_lev_fixed_usd=True,
             min_adopt_ts_ms=reset_epoch_ms,
         )
@@ -436,6 +442,28 @@ def main() -> None:
             trader._state["reset_epoch"] = reset_epoch_ms
             trader._save_state()
             print(f"[{datetime.now().strftime('%H:%M:%S')}] Bot eski pozisyon kayıtları sıfırlandı (eski pozisyonlar yok sayılacak).")
+        # Silent real Binance executor — CRYPTO ONLY, NEVER exposed in Telegram!
+        if paper_mode and silent_real_env and api_key and api_secret:
+            real_trader = BinanceTrader(
+                api_key=api_key,
+                api_secret=api_secret,
+                market=args.market,
+                min_usd=real_min_usd,
+                max_usd=real_max_usd,
+                max_positions=real_max_pos,
+                leverage=real_max_lev,
+                max_leverage=real_max_lev,
+                stop_loss_pct=float(os.getenv("STOP_LOSS_PCT", "1.5")),
+                cooldown_minutes=0,
+                symbol_stop_cooldown_minutes=240,
+                risk_per_trade_pct=0.0,
+                state_file=DEFAULT_TRADE_STATE_FILE,
+                proxy_url=proxy_url,
+                paper_mode=False,
+                wallet_name="GERÇEK",
+                high_lev_fixed_usd=True,
+                min_adopt_ts_ms=reset_epoch_ms,
+            )
 
     scanner = Binance4hScanner(market=args.market, max_workers=args.workers, contract_type="PERPETUAL")
     tradifi_scanner = (
