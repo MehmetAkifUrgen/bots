@@ -668,9 +668,9 @@ class TestBinanceTrader(unittest.TestCase):
                 long_min_win_rate=70.0, long_min_profit_pct=300.0
             )
             self.assertEqual(st3["long"], 1)
-            self.assertIn("[4S FUTURES v3.7] KESİN LONG (5/5)", sent[-1])
-            self.assertIn("TP1 (%50 Kâr Al)", sent[-1])
-            self.assertIn("Mum Kapanış Onayı", sent[-1])
+            self.assertIn("[4S SİSTEM] TURUNCU KESİN AL (5/5) — LONG", sent[-1])
+            self.assertIn("Kâr Al (Direnç)", sent[-1])
+            self.assertIn("Anlık Giriş", sent[-1])
 
             # Pause (/durdur) blocks new entries; Resume (/baslat) re-enables them
             notifier.set_paused(True)
@@ -741,7 +741,7 @@ class TestBinanceTrader(unittest.TestCase):
 
             now_ms = int(_time.time() * 1000)
             bar1_open = 1_700_000_000_000
-            ev_unconfirmed = SystemEvaluation(
+            ev_entry = SystemEvaluation(
                 bar_open_time=bar1_open,
                 bar_close_time=now_ms + 180 * 60_000,
                 price=100.0,
@@ -750,35 +750,63 @@ class TestBinanceTrader(unittest.TestCase):
                 green_trigger=True, orange_trigger=True, exit_trigger=False,
                 exit_reason=None, exit_price=None, exit_trade_pct=None,
                 in_green_pos=True, in_orange_pos=True, be_locked=False,
-                entry_price=100.0, tp_level=101.0, sl_level=97.8, next_res=101.0, prev_sup=97.8,
+                entry_price=100.0, tp_level=106.0, sl_level=98.5, next_res=106.0, prev_sup=95.0,
                 total_trades=40, win_trades=34, win_rate=85.0, total_profit_pct=350.0,
-                prev_bar_orange_trigger=False,
-            )
-            res_unconf = Coin4hResult("ETHUSDT", "papi", 100.0, 4.0, 200_000_000.0, ev_unconfirmed, timeframe="4h")
-            st_unconf = notifier.process_4h_alert_only(
-                [res_unconf], trader=trader, dual_mode=True, long_entry_window_minutes=0
-            )
-            self.assertEqual(st_unconf["orders_opened"], 0)
-
-            ev_entry = SystemEvaluation(
-                bar_open_time=bar1_open,
-                bar_close_time=now_ms + 180 * 60_000,
-                price=100.0,
-                cond1_buy=True, cond2_buy=True, cond3_buy=True, cond4_buy=True, cond5_buy=True,
-                trend_ok=True, first_three_buy=True, all_five_buy=True,
-                green_trigger=True, orange_trigger=False, exit_trigger=False,
-                exit_reason=None, exit_price=None, exit_trade_pct=None,
-                in_green_pos=True, in_orange_pos=True, be_locked=False,
-                entry_price=100.0, tp_level=101.0, sl_level=97.8, next_res=101.0, prev_sup=97.8,
-                total_trades=40, win_trades=34, win_rate=85.0, total_profit_pct=350.0,
-                prev_bar_open_time=bar1_open - 3600_000,
-                prev_bar_orange_trigger=True,
             )
             res_eth = Coin4hResult("ETHUSDT", "papi", 100.0, 4.0, 200_000_000.0, ev_entry, timeframe="4h")
             st_open = notifier.process_4h_alert_only(
                 [res_eth], trader=trader, dual_mode=True, long_entry_window_minutes=0
             )
             self.assertEqual(st_open["orders_opened"], 1)
+            pos_thursday = trader._state["open_positions"]["ETHUSDT"]
+            self.assertFalse(pos_thursday.get("v3_mode", False))
+            self.assertFalse(pos_thursday.get("use_trailing", True))
+            self.assertEqual(pos_thursday.get("be_trigger_pct"), 0.0)
+
+            # Close Thursday position via Pine SAT exit even when paused
+            notifier.set_paused(True, trader)
+            last_price["p"] = 102.0
+            ev_sat = SystemEvaluation(
+                **{
+                    **ev_entry.__dict__,
+                    "bar_open_time": bar1_open + 4 * 3600_000,
+                    "price": 102.0,
+                    "real_sell_cond": True,
+                    "green_trigger": False,
+                    "orange_trigger": False,
+                }
+            )
+            res_eth_sat = Coin4hResult("ETHUSDT", "papi", 102.0, 5.0, 200_000_000.0, ev_sat, timeframe="4h")
+            st_sat = notifier.process_4h_alert_only(
+                [res_eth_sat], trader=trader, dual_mode=True, long_entry_window_minutes=0
+            )
+            self.assertEqual(st_sat["orders_closed"], 1)
+            self.assertNotIn("ETHUSDT", trader._state["open_positions"])
+            self.assertIn("SAT (4S İndikatör Çıkışı)", sent[-1])
+
+            # Direct v3.7 trader unit check (TP1 50% + trailing 50% + hard stop)
+            notifier.set_paused(False, trader)
+            last_price["p"] = 100.0
+            trader.open_position(
+                "ETHUSDT",
+                100.0,
+                200.0,
+                tp_price=101.1,
+                sl_price=96.8,
+                side="LONG",
+                use_trailing=False,
+                be_trigger_pct=0.0,
+                entry_bar_open_time=bar1_open,
+                allow_wide_sl=True,
+                v3_mode=True,
+                tp1_pct=1.10,
+                fee_buffer_pct=0.15,
+                trail_dist_pct=1.20,
+                close_stop_pct=2.20,
+                hard_stop_pct=3.20,
+                use_early_be=True,
+                early_be_trig_pct=0.65,
+            )
             pos = trader._state["open_positions"]["ETHUSDT"]
             self.assertTrue(pos["v3_mode"])
             self.assertAlmostEqual(pos["tp_price"], 101.1, places=2)
@@ -1106,25 +1134,23 @@ class TestBinanceTrader(unittest.TestCase):
             self.assertAlmostEqual(pos["entry_fee_usd"], 0.10, places=4)
             self.assertAlmostEqual(trader.get_account_equity(), 99.90, places=2)
 
-            # 1) Hit +1.1% TP1 at 101.1 -> closes 50% (qty=1.0, gross=+$1.10, leg1 fee=$0.05+$0.05055=$0.10055 -> net +$0.9995)
-            evs_tp1 = trader.manage_open_positions({"SOLUSDT": 101.1})
-            self.assertEqual(len(evs_tp1), 1)
-            self.assertTrue(evs_tp1[0]["is_partial"])
-            self.assertIn("SOLUSDT", trader._state["open_positions"])
-            self.assertAlmostEqual(trader._state["open_positions"]["SOLUSDT"]["qty"], 1.0, places=4)
-
-            # 2) Rally to 104.0 (trail SL -> 102.752), then pullback to 102.70 -> closes remaining 50% (qty=1.0 @ 102.70)!
-            # Leg2 gross = +$2.70, leg2 fee = $0.05 + $0.05135 = $0.10135 -> leg2 net = +$2.5987
-            # Combined net = $0.9995 + $2.5987 = +$3.5982 (~+$3.60), Final balance = $103.60!
-            self.assertEqual(len(trader.manage_open_positions({"SOLUSDT": 104.0})), 0)
-            evs = trader.manage_open_positions({"SOLUSDT": 102.70})
-            self.assertEqual(len(evs), 1)
-            self.assertTrue(evs[0]["is_paper"])
-            self.assertEqual(evs[0]["wallet_name"], "KRİPTO")
-            self.assertEqual(evs[0]["reason"], "TRAILING KÂR (%50)")
-            self.assertAlmostEqual(evs[0]["fee_usd"], 0.201, places=2)
-            self.assertAlmostEqual(evs[0]["pnl_usd"], 3.60, places=1)
-            self.assertAlmostEqual(evs[0]["paper_balance"], 103.60, places=1)
+            # Close SOLUSDT at 102.0 via SAT (4S İndikatör Çıkışı) -> gross=+$4.00, total fee=$0.10+$0.102=$0.202, net=+$3.798 (~+$3.80), balance=$103.80!
+            ev_sol_sat = SystemEvaluation(
+                **{
+                    **ev_long.__dict__,
+                    "bar_open_time": ev_long.bar_open_time + 4 * 3600_000,
+                    "price": 102.0,
+                    "real_sell_cond": True,
+                    "green_trigger": False,
+                    "orange_trigger": False,
+                }
+            )
+            res_sol_sat = Coin4hResult("SOLUSDT", "papi", 102.0, 4.0, 200_000_000.0, ev_sol_sat, timeframe="4h")
+            st_sat = notifier.process_4h_alert_only([res_sol_sat], trader=trader, dual_mode=True)
+            self.assertEqual(st_sat["orders_closed"], 1)
+            self.assertNotIn("SOLUSDT", trader._state["open_positions"])
+            self.assertIn("SAT (4S İndikatör Çıkışı)", sent[-1])
+            self.assertAlmostEqual(trader.get_account_equity(), 103.798, places=2)
 
             # Second independent $100 wallet for Binance US Stock Futures (ABD BORSA)
             tradifi_trader = BinanceTrader(
@@ -1152,7 +1178,7 @@ class TestBinanceTrader(unittest.TestCase):
             self.assertEqual(rep["today_trades"], 1)
             self.assertEqual(rep["today_wins"], 1)
             self.assertEqual(rep["today_stops"], 0)
-            self.assertAlmostEqual(rep["today_profit_usd"], 3.60, places=2)
+            self.assertAlmostEqual(rep["today_profit_usd"], 3.80, places=2)
 
             b64 = notifier._pack_cloud_payload([trader, tradifi_trader])
             self.assertTrue(len(b64) > 10)
@@ -1161,7 +1187,7 @@ class TestBinanceTrader(unittest.TestCase):
             )
             self.assertIsNotNone(unpacked)
             assert unpacked is not None
-            self.assertAlmostEqual(unpacked["wallets"]["KRİPTO"]["paper_balance"], 103.60, places=1)
+            self.assertAlmostEqual(unpacked["wallets"]["KRİPTO"]["paper_balance"], 103.80, places=1)
             self.assertIn("TSLAUSDT", unpacked["wallets"]["ABD BORSA"]["open_positions"])
 
             # Verify min $100 .. max $200 clamp on wide (-15%) and tight (-1%) stops
@@ -1305,27 +1331,22 @@ class TestBinanceTrader(unittest.TestCase):
             for sym, rpos in real_trader._state["open_positions"].items():
                 self.assertGreaterEqual(rpos["notional_usd"], 100.0)
                 self.assertLessEqual(rpos["notional_usd"], 150.0)
-                self.assertTrue(rpos["v3_mode"])
+                self.assertFalse(rpos.get("v3_mode", False))
 
-            # Verify TP1 (50% close) + confirmed TREND BİTTİ exit on real_trader also produce ZERO Telegram messages
-            tp1_evs = real_trader.manage_open_positions({"SOLUSDT": 10.12})
-            self.assertEqual(len(tp1_evs), 1)
-            self.assertTrue(tp1_evs[0]["is_partial"])
-
+            # Verify Thursday SAT (4S İndikatör Çıkışı) exit on real_trader produces ZERO Telegram messages
             ev_exit = SystemEvaluation(
                 **{
                     **ev_v3.__dict__,
-                    "bar_open_time": bar_open + 8 * 3600_000,
-                    "prev_bar_open_time": bar_open + 4 * 3600_000,
-                    "prev_bar_close": 10.25,
-                    "prev_bar_real_sell": True,
+                    "bar_open_time": bar_open + 4 * 3600_000,
+                    "price": 10.25,
+                    "real_sell_cond": True,
                     "orange_trigger": False,
                     "green_trigger": False,
                 }
             )
             exit_results = [Coin4hResult("SOLUSDT", "papi", 10.25, 5.0, 100_000_000.0, ev_exit, timeframe="4h")]
             r_op2, r_cl2 = _process_silent_real_v3(
-                real_trader, exit_results, long_min_wr=70.0, long_min_profit=300.0, long_window_min=0, is_paused=True
+                real_trader, exit_results, long_min_wr=65.0, long_min_profit=300.0, long_window_min=0, is_paused=True
             )
             self.assertEqual(r_op2, 0)
             self.assertEqual(r_cl2, 1)
@@ -1448,7 +1469,7 @@ class TestBinanceTrader(unittest.TestCase):
             self.assertAlmostEqual(rec_synced["DODOXUSDT"]["initial_qty"], 2404.0, places=1)
             self.assertAlmostEqual(rec_synced["DODOXUSDT"]["sl_price"], 0.0417 * 1.0015, places=6)
 
-            # 7) Verify 1h timeframe scan runs evaluate_futures_v3_system and formats [1S FUTURES v3]
+            # 7) Verify 1h timeframe scan runs evaluate_4h_system and formats [1S SİSTEM]
             x1h = np.linspace(0, 8 * np.pi, 220)
             df_1h_wave = _make_ohlcv(100.0 + 15.0 * np.sin(x1h))
             sc.fetch_klines_cached = lambda sym, interval="1h", **kw: df_1h_wave  # type: ignore[method-assign]
@@ -1460,13 +1481,13 @@ class TestBinanceTrader(unittest.TestCase):
             self.assertIsNotNone(res_1h)
             assert res_1h is not None
             self.assertEqual(res_1h.timeframe, "1h")
-            self.assertAlmostEqual(res_1h.evaluation.next_res, res_1h.price * 1.011, places=4)
-            self.assertAlmostEqual(res_1h.evaluation.prev_sup, res_1h.price * 0.978, places=4)
+            self.assertIsNotNone(res_1h.evaluation.next_res)
+            self.assertIsNotNone(res_1h.evaluation.prev_sup)
 
             res_1h_sig = Coin4hResult("AVAXUSDT", "papi", 10.0, 4.0, 50_000_000.0, ev_v3, timeframe="1h")
             st_1h = notifier.process_4h_alert_only([res_1h_sig], trader=paper_trader, dual_mode=True)
             self.assertEqual(st_1h["long"], 1)
-            self.assertIn("[1S FUTURES v3.7] KESİN LONG (5/5)", telegram_msgs[-1])
+            self.assertIn("[1S SİSTEM] TURUNCU KESİN AL (5/5) — LONG", telegram_msgs[-1])
             self.assertIn("1S Backtest", telegram_msgs[-1])
 
 

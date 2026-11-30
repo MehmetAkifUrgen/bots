@@ -340,27 +340,20 @@ class Binance4hScanner:
     def _scan_one_4h_bist(
         self,
         coin: dict,
-        interval: str = "1h",
-        allow_short_scan: bool = True,
+        interval: str = "4h",
+        allow_short_scan: bool = False,
         force_15m: bool = False,
     ) -> Coin4hResult | None:
         sym = coin["symbol"]
         eff_tf: TimeframeType = "1h" if interval == "1h" else "4h"
-        # limit=999 costs 5 weight (half of limit=1500's 10 weight!) x 5 pages = 4,995 bars (~5000 TV bars)
         df_ohlcv = self.fetch_klines_cached(
-            sym, interval=eff_tf, initial_limit=999, pages=5, max_rows=5000
+            sym, interval=eff_tf, initial_limit=1500, pages=4, max_rows=5000
         )
-        ev = evaluate_futures_v3_system(
-            df_ohlcv,
-            use_local_trend=False,
-            use_anti_top=True,
-            use_early_be=True,
-            early_be_trig_pct=0.65,
-            tp1_pct=1.10,
-            fee_buffer_pct=0.15,
-            trail_dist_pct=1.20,
-            max_stop_pct=2.20,
-            hard_stop_pct=3.20,
+        df_1m = self.fetch_klines_cached(
+            sym, interval="1M", initial_limit=36, pages=1, max_rows=48
+        )
+        ev = evaluate_4h_system(
+            df_ohlcv, df_1m=df_1m, pivot_len=7, be_trigger_pct=2.5, ema200_filter=False
         )
         if ev is None:
             return None
