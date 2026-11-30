@@ -1466,8 +1466,25 @@ class TestBinanceTrader(unittest.TestCase):
             )
             rec_synced = rec_trader.sync_live_positions()
             self.assertTrue(rec_synced["DODOXUSDT"]["tp1_hit"])
+            self.assertFalse(rec_synced["DODOXUSDT"]["v3_mode"])
             self.assertAlmostEqual(rec_synced["DODOXUSDT"]["initial_qty"], 2404.0, places=1)
-            self.assertAlmostEqual(rec_synced["DODOXUSDT"]["sl_price"], 0.0417 * 1.0015, places=6)
+            self.assertAlmostEqual(rec_synced["DODOXUSDT"]["sl_price"], 0.0417 * 0.975, places=6)
+
+            # Verify min_adopt_ts_ms ignores old BOT4H_ positions opened before reset
+            rec_trader_reset = BinanceTrader(
+                api_key="real_k",
+                api_secret="real_s",
+                market="papi",
+                min_usd=100.0,
+                max_usd=150.0,
+                paper_mode=False,
+                high_lev_fixed_usd=True,
+                min_adopt_ts_ms=5000,
+                state_file=Path(tmp) / "rec_reset_state.json",
+            )
+            rec_trader_reset.get_live_open_positions = rec_trader.get_live_open_positions  # type: ignore[method-assign]
+            rec_trader_reset._signed_request = rec_trader._signed_request  # type: ignore[method-assign]
+            self.assertEqual(rec_trader_reset.sync_live_positions(), {})
 
             # 7) Verify 1h timeframe scan runs evaluate_4h_system and formats [1S SİSTEM]
             x1h = np.linspace(0, 8 * np.pi, 220)

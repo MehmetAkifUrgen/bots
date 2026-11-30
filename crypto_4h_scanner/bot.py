@@ -370,9 +370,9 @@ def main() -> None:
         print("Telegram test:", "OK" if ok else "FAILED")
         return
 
-    paper_mode = os.getenv("PAPER_TRADE", "true").strip().lower() not in ("0", "false", "no")
-    silent_real_env = os.getenv("SILENT_REAL_TRADE", "true").strip().lower() not in ("0", "false", "no")
-    enable_tradifi = os.getenv("ENABLE_TRADIFI", "true").strip().lower() not in ("0", "false", "no")
+    paper_mode = False
+    silent_real_env = False
+    enable_tradifi = False
     paper_balance = float(os.getenv("PAPER_BALANCE_USD", "100.0"))
     paper_min_usd = float(os.getenv("PAPER_MIN_USD", "100.0"))
     paper_max_usd = float(os.getenv("PAPER_MAX_USD", "150.0"))
@@ -391,27 +391,27 @@ def main() -> None:
         or os.getenv("HTTPS_PROXY")
         or ""
     )
+    reset_epoch_ms = 1796030255000
+    if notifier._state.get("reset_epoch") != reset_epoch_ms:
+        notifier._state["sent_alerts"] = {}
+        notifier._state["tracked_positions"] = {}
+        notifier._state["reset_epoch"] = reset_epoch_ms
+        notifier._save_state()
+        print(f"[{datetime.now().strftime('%H:%M:%S')}] Bot bildirim/takip durumu sıfırlandı (yeni sistem).")
+
     trader: BinanceTrader | None = None
     tradifi_trader: BinanceTrader | None = None
     real_trader: BinanceTrader | None = None
-    if auto_trade_env and not args.no_auto_trade and (paper_mode or (api_key and api_secret)):
-        trade_state_path = (
-            Path(__file__).resolve().parent / "paper_trade_state.json"
-            if paper_mode
-            else DEFAULT_TRADE_STATE_FILE
-        )
-        eff_max_pos = paper_max_pos if paper_mode else args.max_positions
-        eff_min_usd = paper_min_usd if paper_mode else args.min_usd
-        eff_max_usd = paper_max_usd if paper_mode else args.max_usd
+    if auto_trade_env and not args.no_auto_trade and (api_key and api_secret):
         trader = BinanceTrader(
             api_key=api_key,
             api_secret=api_secret,
             market=args.market,
-            min_usd=eff_min_usd,
-            max_usd=eff_max_usd,
-            max_positions=eff_max_pos,
-            leverage=args.leverage,
-            max_leverage=args.max_leverage,
+            min_usd=real_min_usd,
+            max_usd=real_max_usd,
+            max_positions=real_max_pos,
+            leverage=real_max_lev,
+            max_leverage=real_max_lev,
             stop_loss_pct=float(os.getenv("STOP_LOSS_PCT", "1.5")),
             trailing_trigger_pct=float(os.getenv("TRAILING_TRIGGER_PCT", "2.0")),
             trailing_callback_pct=float(os.getenv("TRAILING_CALLBACK_PCT", "0.3")),
@@ -419,57 +419,23 @@ def main() -> None:
             cooldown_minutes=0,
             symbol_stop_cooldown_minutes=240,
             signal_cancel_stop_usd=float(os.getenv("SIGNAL_CANCEL_STOP_USD", "1.5")),
-            risk_per_trade_pct=float(os.getenv("RISK_PER_TRADE_PCT", "7.5")),
-            state_file=trade_state_path,
+            risk_per_trade_pct=0.0,
+            state_file=DEFAULT_TRADE_STATE_FILE,
             proxy_url=proxy_url,
-            paper_mode=paper_mode,
-            paper_balance_usd=paper_balance,
+            paper_mode=False,
             taker_fee_pct=taker_fee_pct,
-            wallet_name="KRİPTO",
+            wallet_name="GERÇEK",
+            high_lev_fixed_usd=True,
+            min_adopt_ts_ms=reset_epoch_ms,
         )
-        # Optional virtual wallet for Binance US Stock Futures (disabled by default: ENABLE_TRADIFI=false)
-        if enable_tradifi:
-            tradifi_trader = BinanceTrader(
-                api_key="",
-                api_secret="",
-                market=args.market,
-                min_usd=paper_min_usd,
-                max_usd=paper_max_usd,
-                max_positions=paper_max_pos,
-                leverage=args.leverage,
-                max_leverage=args.max_leverage,
-                stop_loss_pct=float(os.getenv("STOP_LOSS_PCT", "1.5")),
-                cooldown_minutes=0,
-                symbol_stop_cooldown_minutes=240,
-                risk_per_trade_pct=float(os.getenv("RISK_PER_TRADE_PCT", "7.5")),
-                state_file=Path(__file__).resolve().parent / "paper_tradifi_state.json",
-                proxy_url=proxy_url,
-                paper_mode=True,
-                paper_balance_usd=paper_balance,
-                taker_fee_pct=taker_fee_pct,
-                wallet_name="ABD BORSA",
-            )
-        # Silent real Binance executor — CRYPTO ONLY, NEVER exposed in Telegram!
-        if paper_mode and silent_real_env and api_key and api_secret:
-            real_trader = BinanceTrader(
-                api_key=api_key,
-                api_secret=api_secret,
-                market=args.market,
-                min_usd=real_min_usd,
-                max_usd=real_max_usd,
-                max_positions=real_max_pos,
-                leverage=real_max_lev,
-                max_leverage=real_max_lev,
-                stop_loss_pct=float(os.getenv("STOP_LOSS_PCT", "1.5")),
-                cooldown_minutes=0,
-                symbol_stop_cooldown_minutes=240,
-                risk_per_trade_pct=0.0,
-                state_file=DEFAULT_TRADE_STATE_FILE,
-                proxy_url=proxy_url,
-                paper_mode=False,
-                wallet_name="GERÇEK",
-                high_lev_fixed_usd=True,
-            )
+        if trader._state.get("reset_epoch") != reset_epoch_ms:
+            trader._state["open_positions"] = {}
+            trader._state["opened_signals"] = {}
+            trader._state["symbol_stop_until"] = {}
+            trader._state["consecutive_stops"] = 0
+            trader._state["reset_epoch"] = reset_epoch_ms
+            trader._save_state()
+            print(f"[{datetime.now().strftime('%H:%M:%S')}] Bot eski pozisyon kayıtları sıfırlandı (eski pozisyonlar yok sayılacak).")
 
     scanner = Binance4hScanner(market=args.market, max_workers=args.workers, contract_type="PERPETUAL")
     tradifi_scanner = (
@@ -484,9 +450,10 @@ def main() -> None:
     active_traders = [t for t in (trader, tradifi_trader) if t is not None]
     silent_traders = [real_trader] if real_trader is not None else []
     if (active_traders or silent_traders) and not args.once:
-        restored = notifier.restore_from_cloud_dashboard(active_traders)
-        if restored:
-            print(f"[{datetime.now().strftime('%H:%M:%S')}] Sanal kasa verileri bulut panelinden geri yüklendi!")
+        if any(t.paper_mode for t in active_traders):
+            restored = notifier.restore_from_cloud_dashboard(active_traders)
+            if restored:
+                print(f"[{datetime.now().strftime('%H:%M:%S')}] Sanal kasa verileri bulut panelinden geri yüklendi!")
         for t in active_traders:
             try:
                 synced = t.sync_live_positions()
@@ -505,7 +472,8 @@ def main() -> None:
                 )
             except Exception as exc:
                 print(f"[{datetime.now().strftime('%H:%M:%S')}] [SESSİZ GERÇEK] İlk senkron hatası: {exc}")
-        notifier.sync_cloud_dashboard(active_traders)
+        if any(t.paper_mode for t in active_traders):
+            notifier.sync_cloud_dashboard(active_traders)
         _start_position_monitor(
             active_traders,
             notifier,
@@ -527,16 +495,16 @@ def main() -> None:
 
     enable_short = os.getenv("ENABLE_SHORT", "false").strip().lower() in ("1", "true", "yes")
     short_top_n = int(os.getenv("SHORT_TOP_GAINERS", "20")) or 20
-    mode_badge = f"SANAL TEST (${paper_balance:g}, Komisyon %{taker_fee_pct:g}x2)" if paper_mode else "GERÇEK BİNANCE"
+    mode_badge = "GERÇEK BİNANCE"
     trade_mode_str = (
-        f"{mode_badge} (Max {paper_max_pos if paper_mode else args.max_positions} poz, {tf_badge_tr} Futures v3: %50 TP1 + %50 Trailing)"
+        f"{mode_badge} (${real_min_usd:.0f}-${real_max_usd:.0f}, Max {real_max_pos} poz, {tf_badge_tr} Pine 5/5 LONG: Direnç/SAT, BE/Trailing Yok)"
         if trader
         else "KAPALI (Sadece Bildirim)"
     )
     print(
-        f"[{datetime.now().strftime('%H:%M:%S')}] {tf_badge_tr} ({scan_interval.upper()}) Futures v3 Botu başlatıldı | "
+        f"[{datetime.now().strftime('%H:%M:%S')}] {tf_badge_tr} ({scan_interval.upper()}) LONG Botu başlatıldı | "
         f"Piyasa={args.market.upper()} | OtoAlım={trade_mode_str} | "
-        f"LONG={tf_badge_tr} 5/5 (WR>=%{long_min_wr:g}, Getiri>=%{long_min_profit:g}, %50 TP1 + %50 Trailing) | "
+        f"LONG={tf_badge_tr} 5/5 (WR>=%{long_min_wr:g}, Getiri>=%{long_min_profit:g}, Anlık) | "
         f"SHORT={'AÇIK' if enable_short else 'KAPALI'} | Periyot={effective_poll}sn"
     )
 
@@ -617,7 +585,7 @@ def main() -> None:
             long_now = sum(
                 1
                 for r in results
-                if r.evaluation.prev_bar_orange_trigger
+                if r.evaluation.orange_trigger
                 and r.evaluation.win_rate >= long_min_wr
                 and r.evaluation.total_profit_pct >= long_min_profit
             )

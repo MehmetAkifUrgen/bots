@@ -75,6 +75,7 @@ class BinanceTrader:
         wallet_name: str = "KRİPTO",
         high_lev_fixed_usd: bool = False,
         min_leverage: int = 1,
+        min_adopt_ts_ms: int = 0,
     ) -> None:
         self.api_key = api_key.strip()
         self.api_secret = api_secret.strip()
@@ -99,6 +100,7 @@ class BinanceTrader:
         self.wallet_name = wallet_name.strip() or "KRİPTO"
         self.high_lev_fixed_usd = bool(high_lev_fixed_usd)
         self.min_leverage = max(1, int(min_leverage))
+        self.min_adopt_ts_ms = max(0, int(min_adopt_ts_ms))
         self.last_reject_reason: str = ""
         self.state_file = state_file or (
             Path(__file__).resolve().parent / "trade_state.json"
@@ -1073,6 +1075,8 @@ class BinanceTrader:
             if not is_bot:
                 return False, False, current_qty
             entry_ts = int(latest.get("updateTime") or latest.get("time") or 0)
+            if self.min_adopt_ts_ms > 0 and entry_ts < self.min_adopt_ts_ms:
+                return False, False, current_qty
             entry_qty = float(latest.get("executedQty") or current_qty)
             partial_exits = [
                 o
@@ -1147,7 +1151,7 @@ class BinanceTrader:
                     continue
                 is_long = pos_side == "LONG"
                 sl_px = (
-                    (ep * 1.0015 if tp1_done else ep * 0.97)
+                    ep * (1.0 - self.stop_loss_pct / 100.0)
                     if is_long
                     else ep * (1.0 + self.stop_loss_pct / 100.0)
                 )
@@ -1161,16 +1165,16 @@ class BinanceTrader:
                     "notional_usd": round(qty * ep, 2),
                     "initial_notional_usd": round(init_qty * ep, 2),
                     "sl_price": sl_px,
-                    "close_sl_price": ep * 0.978 if is_long else 0.0,
-                    "tp_price": ep * 1.01 if is_long else ep * 0.955,
+                    "close_sl_price": 0.0,
+                    "tp_price": None,
                     "exchange_sl_price": sl_px,
                     "peak_price": ep,
                     "trailing_active": False,
                     "use_trailing": False,
                     "be_trigger_pct": 0.0 if is_long else 1.5,
-                    "be_locked": bool(is_long and tp1_done),
-                    "allow_wide_sl": is_long,
-                    "v3_mode": is_long,
+                    "be_locked": False,
+                    "allow_wide_sl": False,
+                    "v3_mode": False,
                     "tp1_hit": bool(is_long and tp1_done),
                     "tp1_pct": 1.10,
                     "fee_buffer_pct": 0.15,
