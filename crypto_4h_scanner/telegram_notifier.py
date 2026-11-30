@@ -214,18 +214,19 @@ def format_dual_4h_message(
         trade_block = f"\nℹ️ <i>{html.escape(str(trade_note))}</i>\n"
 
     if is_long:
-        tp1 = entry * 1.01
+        tp1 = entry * 1.011
         sl_close = entry * (1.0 - 0.022)
-        sl_hard = entry * (1.0 - 0.030)
-        timing_tag = f"Son {long_window_min}dk Mum Kapanışı" if long_window_min > 0 else "Anlık Giriş"
+        sl_hard = entry * (1.0 - 0.032)
+        timing_tag = f"Son {long_window_min}dk Mum Kapanışı" if long_window_min > 0 else "Mum Kapanış Onayı"
         return (
-            f"🟠 <b>[{tf_short} FUTURES v3] KESİN LONG (5/5)</b>\n"
+            f"🟠 <b>[{tf_short} FUTURES v3.7] KESİN LONG (5/5)</b>\n"
             f"🪙 <b>{res.symbol}</b> | <code>{tf_label}</code>\n"
             f"━━━━━━━━━━━━━━━━━━━━\n"
             f"💵 <b>Giriş:</b> <code>{fmt_price(entry)}</code> (Anlık: <code>{fmt_price(res.price)}</code>)\n"
-            f"🎯 <b>TP1 (%50 Kâr Al):</b> <code>{fmt_price(tp1)}</code> (<b>+1.00%</b>)\n"
-            f"🚀 <b>Kalan %50:</b> +%0.15 Garanti Kilit + Zirveden <b>%1.10</b> Trailing\n"
-            f"🛑 <b>Stop:</b> <code>{fmt_price(sl_close)}</code> (-%2.20 Kapanış) | Acil Fitil: <code>{fmt_price(sl_hard)}</code> (-%3.00)\n"
+            f"🎯 <b>TP1 (%50 Kâr Al):</b> <code>{fmt_price(tp1)}</code> (<b>+1.10%</b>)\n"
+            f"⚡ <b>Erken Kilit:</b> +%0.65 → SL kâra çekilir\n"
+            f"🚀 <b>Kalan %50:</b> +%0.15 Garanti Kilit + Zirveden <b>%1.20</b> Trailing\n"
+            f"🛑 <b>Stop:</b> <code>{fmt_price(sl_close)}</code> (-%2.20 Kapanış) | Acil Fitil: <code>{fmt_price(sl_hard)}</code> (-%3.20)\n"
             f"📈 <b>{tf_short} Backtest:</b> <b>%{ev.win_rate:.1f} Başarı</b> ({ev.win_trades}/{ev.total_trades}) | <b>Getiri: %{ev.total_profit_pct:+.1f}</b>\n"
             f"{trade_block}"
             f"━━━━━━━━━━━━━━━━━━━━\n"
@@ -932,7 +933,7 @@ class TelegramNotifier:
     def process_4h_alert_only(
         self,
         results: list[Coin4hResult],
-        min_win_rate: float = 68.0,
+        min_win_rate: float = 82.0,
         min_profit_pct: float = 300.0,
         dry_run: bool = False,
         trader: BinanceTrader | None = None,
@@ -941,7 +942,7 @@ class TelegramNotifier:
         long_entry_window_minutes: int | None = None,
         short_entry_window_minutes: int | None = None,
         short_top_gainers: int = 20,
-        long_min_win_rate: float = 68.0,
+        long_min_win_rate: float = 82.0,
         long_min_profit_pct: float = 300.0,
         enable_short: bool = False,
     ) -> dict:
@@ -1205,19 +1206,21 @@ class TelegramNotifier:
                                 res.symbol,
                                 res.price,
                                 trader.max_usd,
-                                tp_price=res.price * 1.01,
-                                sl_price=res.price * 0.97,
+                                tp_price=res.price * 1.011,
+                                sl_price=res.price * 0.968,
                                 side="LONG",
                                 use_trailing=False,
                                 be_trigger_pct=0.0,
                                 entry_bar_open_time=ev.bar_open_time,
                                 allow_wide_sl=True,
                                 v3_mode=True,
-                                tp1_pct=1.00,
+                                tp1_pct=1.10,
                                 fee_buffer_pct=0.15,
-                                trail_dist_pct=1.10,
+                                trail_dist_pct=1.20,
                                 close_stop_pct=2.20,
-                                hard_stop_pct=3.00,
+                                hard_stop_pct=3.20,
+                                use_early_be=True,
+                                early_be_trig_pct=0.65,
                             )
                         elif use_short_15m_mode and sev_15m is not None:
                             trade_exec = trader.open_position(

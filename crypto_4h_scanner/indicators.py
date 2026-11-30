@@ -1069,15 +1069,17 @@ def evaluate_futures_v3_system(
     df_ohlcv: pd.DataFrame,
     use_local_trend: bool = False,
     use_anti_top: bool = True,
-    tp1_pct: float = 1.00,
+    use_early_be: bool = True,
+    early_be_trig_pct: float = 0.65,
+    tp1_pct: float = 1.10,
     fee_buffer_pct: float = 0.15,
-    trail_dist_pct: float = 1.10,
+    trail_dist_pct: float = 1.20,
     max_stop_pct: float = 2.20,
-    hard_stop_pct: float = 3.00,
+    hard_stop_pct: float = 3.20,
 ) -> SystemEvaluation | None:
     """
     Exact 1:1 port of Pine Script v5:
-    'Kripto Futures v3: Hata Düzeltilmiş (%50 TP1 + %50 Trailing)'
+    'Kripto Futures v3.7: Sinyal & İstatistik Düzeltildi'
     """
     if len(df_ohlcv) < 60:
         return None
@@ -1099,7 +1101,8 @@ def evaluate_futures_v3_system(
     ema50 = pine_ema(closes, 50)
     ema200 = pine_ema(closes, 200)
 
-    pos_stage = "NONE"
+    in_pos = False
+    early_be_hit = False
     tp1_hit = False
     entry_price: float | None = None
     tp1_level: float | None = None
@@ -1165,6 +1168,7 @@ def evaluate_futures_v3_system(
         cond_trend = (not use_local_trend) or np.isnan(ema50_val) or (bar_c >= ema50_val)
         not_top = (not use_anti_top) or (float(rsi_main.iloc[i]) < 72.0)
 
+        is_confirmed = i < n - 1
         first3 = c1 and c2 and c3 and cond_trend and not_top
         all5 = first3 and c4 and c5
         real_sell = bool(
@@ -1173,8 +1177,6 @@ def evaluate_futures_v3_system(
             and (fisher.iloc[i] < fisher_trigger.iloc[i])
         )
 
-        exec_price = bar_c if i == n - 1 else (bar_o + bar_h) / 2.0
-
         green_fired = False
         orange_fired = False
         exit_trig = False
@@ -1182,56 +1184,51 @@ def evaluate_futures_v3_system(
         exit_price: float | None = None
         exit_pct: float | None = None
 
-        if pos_stage == "NONE":
-            if all5:
-                orange_fired = True
-                pos_stage = "ORANGE"
-                tp1_hit = False
-                tp1_locked_gain = 0.0
-                entry_price = exec_price
-                peak_price = exec_price
-                entry_bar_idx = i
-                tp1_level = entry_price * (1.0 + tp1_pct / 100.0)
-                sl_level = entry_price * (1.0 - max_stop_pct / 100.0)
-            elif first3:
-                green_fired = True
-                pos_stage = "GREEN"
-                tp1_hit = False
-                tp1_locked_gain = 0.0
-                entry_price = exec_price
-                peak_price = exec_price
-                entry_bar_idx = i
-                tp1_level = entry_price * (1.0 + tp1_pct / 100.0)
-                sl_level = entry_price * (1.0 - max_stop_pct / 100.0)
-        elif pos_stage == "GREEN" and all5:
+        if not in_pos and is_confirmed and all5:
             orange_fired = True
-            pos_stage = "ORANGE"
+            in_pos = True
+            early_be_hit = False
+            tp1_hit = False
+            tp1_locked_gain = 0.0
+            entry_price = bar_c
+            peak_price = bar_c
+            entry_bar_idx = i
+            tp1_level = entry_price * (1.0 + tp1_pct / 100.0)
+            sl_level = entry_price * (1.0 - max_stop_pct / 100.0)
 
-        if pos_stage != "NONE" and entry_bar_idx is not None and i > entry_bar_idx:
+        if in_pos and entry_bar_idx is not None and i > entry_bar_idx:
             assert entry_price is not None and tp1_level is not None and sl_level is not None
             peak_price = max(peak_price if peak_price is not None else bar_h, bar_h)
+
+            if (
+                use_early_be
+                and not tp1_hit
+                and not early_be_hit
+                and bar_h >= entry_price * (1.0 + early_be_trig_pct / 100.0)
+            ):
+                early_be_hit = True
+                sl_level = max(sl_level, entry_price * (1.0 + fee_buffer_pct / 100.0))
 
             if not tp1_hit and bar_h >= tp1_level:
                 tp1_hit = True
                 exec_tp1 = max(bar_o, tp1_level)
                 tp1_locked_gain = ((exec_tp1 - entry_price) / entry_price) * 100.0
-                sl_level = entry_price * (1.0 + fee_buffer_pct / 100.0)
+                sl_level = max(sl_level, entry_price * (1.0 + fee_buffer_pct / 100.0))
 
             if tp1_hit:
                 trail_sl = peak_price * (1.0 - trail_dist_pct / 100.0)
                 sl_level = max(sl_level, trail_sl)
 
-            is_confirmed = i < n - 1
             hard_stop_px = entry_price * (1.0 - hard_stop_pct / 100.0)
-            hit_hard_stop = (not tp1_hit) and (bar_l <= hard_stop_px)
-            hit_stop = ((not tp1_hit) and is_confirmed and (bar_c < sl_level)) or (
-                tp1_hit and (bar_l <= sl_level)
+            hit_hard_stop = (not tp1_hit) and (not early_be_hit) and (bar_l <= hard_stop_px)
+            hit_stop = ((not tp1_hit) and (not early_be_hit) and is_confirmed and (bar_c < sl_level)) or (
+                (tp1_hit or early_be_hit) and (bar_l <= sl_level)
             )
-            hit_sell = is_confirmed and real_sell and (tp1_hit or pos_stage == "ORANGE")
+            hit_sell = is_confirmed and real_sell and tp1_hit
 
             if hit_hard_stop or hit_stop:
                 exit_trig = True
-                exec_sl = hard_stop_px if hit_hard_stop else (sl_level if tp1_hit else bar_c)
+                exec_sl = hard_stop_px if hit_hard_stop else (sl_level if (tp1_hit or early_be_hit) else bar_c)
                 runner_pct = ((exec_sl - entry_price) / entry_price) * 100.0
                 final_pct = (tp1_locked_gain * 0.5 + runner_pct * 0.5) if tp1_hit else runner_pct
                 total_trades += 1
@@ -1241,11 +1238,12 @@ def evaluate_futures_v3_system(
                 exit_reason = (
                     "TRAILING KÂR (%50)"
                     if tp1_hit
-                    else ("ACİL STOP" if hit_hard_stop else "STOP")
+                    else ("KÂR KİLİDİ" if early_be_hit else ("ACİL STOP" if hit_hard_stop else "STOP"))
                 )
                 exit_price = exec_sl
                 exit_pct = final_pct
-                pos_stage = "NONE"
+                in_pos = False
+                early_be_hit = False
                 tp1_hit = False
                 tp1_locked_gain = 0.0
                 entry_price = tp1_level = sl_level = peak_price = entry_bar_idx = None
@@ -1260,7 +1258,8 @@ def evaluate_futures_v3_system(
                 exit_reason = "TREND BİTTİ (KAPAT)"
                 exit_price = bar_c
                 exit_pct = final_pct
-                pos_stage = "NONE"
+                in_pos = False
+                early_be_hit = False
                 tp1_hit = False
                 tp1_locked_gain = 0.0
                 entry_price = tp1_level = sl_level = peak_price = entry_bar_idx = None
@@ -1311,9 +1310,9 @@ def evaluate_futures_v3_system(
         exit_reason=last_exit_reason,
         exit_price=last_exit_price,
         exit_trade_pct=last_exit_pct,
-        in_green_pos=(pos_stage != "NONE"),
-        in_orange_pos=(pos_stage == "ORANGE"),
-        be_locked=tp1_hit,
+        in_green_pos=in_pos,
+        in_orange_pos=in_pos,
+        be_locked=(tp1_hit or early_be_hit),
         entry_price=entry_price,
         tp_level=tp1_level,
         sl_level=sl_level,

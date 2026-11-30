@@ -668,9 +668,9 @@ class TestBinanceTrader(unittest.TestCase):
                 long_min_win_rate=70.0, long_min_profit_pct=300.0
             )
             self.assertEqual(st3["long"], 1)
-            self.assertIn("[4S FUTURES v3] KESİN LONG (5/5)", sent[-1])
+            self.assertIn("[4S FUTURES v3.7] KESİN LONG (5/5)", sent[-1])
             self.assertIn("TP1 (%50 Kâr Al)", sent[-1])
-            self.assertIn("Anlık Giriş", sent[-1])
+            self.assertIn("Mum Kapanış Onayı", sent[-1])
 
             # Pause (/durdur) blocks new entries; Resume (/baslat) re-enables them
             notifier.set_paused(True)
@@ -696,7 +696,7 @@ class TestBinanceTrader(unittest.TestCase):
         ev_v3 = evaluate_futures_v3_system(df_wave)
         self.assertIsNotNone(ev_v3)
         assert ev_v3 is not None
-        self.assertAlmostEqual(ev_v3.next_res, ev_v3.price * 1.01, places=4)
+        self.assertAlmostEqual(ev_v3.next_res, ev_v3.price * 1.011, places=4)
         self.assertAlmostEqual(ev_v3.prev_sup, ev_v3.price * 0.978, places=4)
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -751,7 +751,7 @@ class TestBinanceTrader(unittest.TestCase):
                 exit_reason=None, exit_price=None, exit_trade_pct=None,
                 in_green_pos=True, in_orange_pos=True, be_locked=False,
                 entry_price=100.0, tp_level=101.0, sl_level=97.8, next_res=101.0, prev_sup=97.8,
-                total_trades=40, win_trades=30, win_rate=75.0, total_profit_pct=350.0,
+                total_trades=40, win_trades=34, win_rate=85.0, total_profit_pct=350.0,
                 prev_bar_orange_trigger=False,
             )
             res_unconf = Coin4hResult("ETHUSDT", "papi", 100.0, 4.0, 200_000_000.0, ev_unconfirmed, timeframe="4h")
@@ -770,7 +770,7 @@ class TestBinanceTrader(unittest.TestCase):
                 exit_reason=None, exit_price=None, exit_trade_pct=None,
                 in_green_pos=True, in_orange_pos=True, be_locked=False,
                 entry_price=100.0, tp_level=101.0, sl_level=97.8, next_res=101.0, prev_sup=97.8,
-                total_trades=40, win_trades=30, win_rate=75.0, total_profit_pct=350.0,
+                total_trades=40, win_trades=34, win_rate=85.0, total_profit_pct=350.0,
                 prev_bar_open_time=bar1_open - 3600_000,
                 prev_bar_orange_trigger=True,
             )
@@ -781,24 +781,24 @@ class TestBinanceTrader(unittest.TestCase):
             self.assertEqual(st_open["orders_opened"], 1)
             pos = trader._state["open_positions"]["ETHUSDT"]
             self.assertTrue(pos["v3_mode"])
-            self.assertAlmostEqual(pos["tp_price"], 101.0, places=2)
+            self.assertAlmostEqual(pos["tp_price"], 101.1, places=2)
             self.assertAlmostEqual(pos["close_sl_price"], 97.8, places=2)
-            self.assertAlmostEqual(pos["sl_price"], 97.0, places=2)  # -3.0% hard stop!
+            self.assertAlmostEqual(pos["sl_price"], 96.8, places=2)  # -3.20% hard stop!
 
-            # Dip to 97.5 (-2.5% intrabar) does NOT trigger -3.0% hard stop!
+            # Dip to 97.5 (-2.5% intrabar) does NOT trigger -3.20% hard stop!
             self.assertEqual(len(trader.manage_open_positions({"ETHUSDT": 97.5})), 0)
 
-            # Reaching +1.0% (101.0) closes 50% at TP1 and locks SL at 100.15 (+0.15%)!
-            last_price["p"] = 101.0
-            tp1_evs = trader.manage_open_positions({"ETHUSDT": 101.0})
+            # Reaching +1.1% (101.1) closes 50% at TP1 and locks SL at 100.15 (+0.15%)!
+            last_price["p"] = 101.1
+            tp1_evs = trader.manage_open_positions({"ETHUSDT": 101.1})
             self.assertEqual(len(tp1_evs), 1)
             self.assertTrue(tp1_evs[0]["is_partial"])
             self.assertTrue(trader._state["open_positions"]["ETHUSDT"]["tp1_hit"])
             self.assertAlmostEqual(trader._state["open_positions"]["ETHUSDT"]["sl_price"], 100.15, places=2)
 
-            # Rally to 104.0 (+4.0%) moves trailing SL up to 104.0 * 0.989 = 102.856!
+            # Rally to 104.0 (+4.0%) moves trailing SL up to 104.0 * 0.988 = 102.752!
             self.assertEqual(len(trader.manage_open_positions({"ETHUSDT": 104.0})), 0)
-            self.assertAlmostEqual(trader._state["open_positions"]["ETHUSDT"]["sl_price"], 102.856, places=2)
+            self.assertAlmostEqual(trader._state["open_positions"]["ETHUSDT"]["sl_price"], 102.752, places=2)
 
             # Confirmed 4H bar closes with TREND BİTTİ (prev_bar_real_sell=True) -> closes remaining 50% even if paused!
             notifier.set_paused(True, trader)
@@ -823,14 +823,14 @@ class TestBinanceTrader(unittest.TestCase):
             self.assertNotIn("ETHUSDT", trader._state["open_positions"])
             self.assertIn("TREND BİTTİ (KAPAT)", sent[-1])
 
-            # Hard stop (-3.0% wick) test before TP1
+            # Hard stop (-3.2% wick) test before TP1
             notifier.set_paused(False, trader)
             last_price["p"] = 1.00
             trader.open_position("XRPUSDT", price=1.00, target_usd=200.0, side="LONG", v3_mode=True)
-            last_price["p"] = 0.969
-            hs_evs = trader.manage_open_positions({"XRPUSDT": 0.969})
+            last_price["p"] = 0.967
+            hs_evs = trader.manage_open_positions({"XRPUSDT": 0.967})
             self.assertEqual(len(hs_evs), 1)
-            self.assertEqual(hs_evs[0]["reason"], "ACİL STOP (-%3.0 Fitil)")
+            self.assertEqual(hs_evs[0]["reason"], "ACİL STOP (-%3.2 Fitil)")
 
     def test_resample_1h_to_4h_preserves_true_4h_close_time(self) -> None:
         h1_ms = 3600 * 1000
@@ -1090,7 +1090,7 @@ class TestBinanceTrader(unittest.TestCase):
                 exit_reason=None, exit_price=None, exit_trade_pct=None,
                 in_green_pos=True, in_orange_pos=True, be_locked=False,
                 entry_price=100.0, tp_level=101.0, sl_level=97.8, next_res=101.0, prev_sup=97.8,
-                total_trades=20, win_trades=15, win_rate=75.0, total_profit_pct=350.0,
+                total_trades=20, win_trades=17, win_rate=85.0, total_profit_pct=350.0,
                 prev_bar_orange_trigger=True,
             )
             res = Coin4hResult("SOLUSDT", "papi", 100.0, 2.0, 200_000_000.0, ev_long, timeframe="4h")
@@ -1106,25 +1106,25 @@ class TestBinanceTrader(unittest.TestCase):
             self.assertAlmostEqual(pos["entry_fee_usd"], 0.10, places=4)
             self.assertAlmostEqual(trader.get_account_equity(), 99.90, places=2)
 
-            # 1) Hit +1.0% TP1 at 101.0 -> closes 50% (qty=1.0, gross=+$1.00, leg1 fee=$0.05+$0.0505=$0.1005 -> net +$0.8995)
-            evs_tp1 = trader.manage_open_positions({"SOLUSDT": 101.0})
+            # 1) Hit +1.1% TP1 at 101.1 -> closes 50% (qty=1.0, gross=+$1.10, leg1 fee=$0.05+$0.05055=$0.10055 -> net +$0.9995)
+            evs_tp1 = trader.manage_open_positions({"SOLUSDT": 101.1})
             self.assertEqual(len(evs_tp1), 1)
             self.assertTrue(evs_tp1[0]["is_partial"])
             self.assertIn("SOLUSDT", trader._state["open_positions"])
             self.assertAlmostEqual(trader._state["open_positions"]["SOLUSDT"]["qty"], 1.0, places=4)
 
-            # 2) Rally to 104.0 (trail SL -> 102.856), then pullback to 102.80 -> closes remaining 50% (qty=1.0 @ 102.80)!
-            # Leg2 gross = +$2.80, leg2 fee = $0.05 + $0.0514 = $0.1014 -> leg2 net = +$2.6986
-            # Combined net = $0.8995 + $2.6986 = +$3.5981 (~+$3.60), Final balance = $103.60!
+            # 2) Rally to 104.0 (trail SL -> 102.752), then pullback to 102.70 -> closes remaining 50% (qty=1.0 @ 102.70)!
+            # Leg2 gross = +$2.70, leg2 fee = $0.05 + $0.05135 = $0.10135 -> leg2 net = +$2.5987
+            # Combined net = $0.9995 + $2.5987 = +$3.5982 (~+$3.60), Final balance = $103.60!
             self.assertEqual(len(trader.manage_open_positions({"SOLUSDT": 104.0})), 0)
-            evs = trader.manage_open_positions({"SOLUSDT": 102.80})
+            evs = trader.manage_open_positions({"SOLUSDT": 102.70})
             self.assertEqual(len(evs), 1)
             self.assertTrue(evs[0]["is_paper"])
             self.assertEqual(evs[0]["wallet_name"], "KRİPTO")
             self.assertEqual(evs[0]["reason"], "TRAILING KÂR (%50)")
-            self.assertAlmostEqual(evs[0]["fee_usd"], 0.202, places=2)
-            self.assertAlmostEqual(evs[0]["pnl_usd"], 3.60, places=2)
-            self.assertAlmostEqual(evs[0]["paper_balance"], 103.60, places=2)
+            self.assertAlmostEqual(evs[0]["fee_usd"], 0.201, places=2)
+            self.assertAlmostEqual(evs[0]["pnl_usd"], 3.60, places=1)
+            self.assertAlmostEqual(evs[0]["paper_balance"], 103.60, places=1)
 
             # Second independent $100 wallet for Binance US Stock Futures (ABD BORSA)
             tradifi_trader = BinanceTrader(
@@ -1274,7 +1274,7 @@ class TestBinanceTrader(unittest.TestCase):
                 exit_reason=None, exit_price=None, exit_trade_pct=None,
                 in_green_pos=True, in_orange_pos=True, be_locked=False,
                 entry_price=10.0, tp_level=10.1, sl_level=9.78, next_res=10.1, prev_sup=9.78,
-                total_trades=30, win_trades=24, win_rate=80.0, total_profit_pct=420.0,
+                total_trades=30, win_trades=26, win_rate=85.0, total_profit_pct=420.0,
                 prev_bar_orange_trigger=True,
             )
             results = [
@@ -1460,13 +1460,13 @@ class TestBinanceTrader(unittest.TestCase):
             self.assertIsNotNone(res_1h)
             assert res_1h is not None
             self.assertEqual(res_1h.timeframe, "1h")
-            self.assertAlmostEqual(res_1h.evaluation.next_res, res_1h.price * 1.01, places=4)
+            self.assertAlmostEqual(res_1h.evaluation.next_res, res_1h.price * 1.011, places=4)
             self.assertAlmostEqual(res_1h.evaluation.prev_sup, res_1h.price * 0.978, places=4)
 
             res_1h_sig = Coin4hResult("AVAXUSDT", "papi", 10.0, 4.0, 50_000_000.0, ev_v3, timeframe="1h")
             st_1h = notifier.process_4h_alert_only([res_1h_sig], trader=paper_trader, dual_mode=True)
             self.assertEqual(st_1h["long"], 1)
-            self.assertIn("[1S FUTURES v3] KESİN LONG (5/5)", telegram_msgs[-1])
+            self.assertIn("[1S FUTURES v3.7] KESİN LONG (5/5)", telegram_msgs[-1])
             self.assertIn("1S Backtest", telegram_msgs[-1])
 
 

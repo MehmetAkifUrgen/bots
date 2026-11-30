@@ -74,6 +74,7 @@ class BinanceTrader:
         taker_fee_pct: float = 0.05,
         wallet_name: str = "KRİPTO",
         high_lev_fixed_usd: bool = False,
+        min_leverage: int = 1,
     ) -> None:
         self.api_key = api_key.strip()
         self.api_secret = api_secret.strip()
@@ -97,6 +98,7 @@ class BinanceTrader:
         self.taker_fee_pct = max(0.0, float(taker_fee_pct))
         self.wallet_name = wallet_name.strip() or "KRİPTO"
         self.high_lev_fixed_usd = bool(high_lev_fixed_usd)
+        self.min_leverage = max(1, int(min_leverage))
         self.last_reject_reason: str = ""
         self.state_file = state_file or (
             Path(__file__).resolve().parent / "trade_state.json"
@@ -510,11 +512,13 @@ class BinanceTrader:
         entry_bar_open_time: int = 0,
         allow_wide_sl: bool = False,
         v3_mode: bool = False,
-        tp1_pct: float = 1.00,
+        tp1_pct: float = 1.10,
         fee_buffer_pct: float = 0.15,
-        trail_dist_pct: float = 1.10,
+        trail_dist_pct: float = 1.20,
         close_stop_pct: float = 2.20,
-        hard_stop_pct: float = 3.00,
+        hard_stop_pct: float = 3.20,
+        use_early_be: bool = True,
+        early_be_trig_pct: float = 0.65,
     ) -> TradeExecution | None:
         """Open a LONG or SHORT position if under max_positions, not in cooldown, and balance allows."""
         self.last_reject_reason = ""
@@ -573,27 +577,41 @@ class BinanceTrader:
                         for b in brackets
                         if float(b.get("notionalCap") or 1e9) >= self.max_usd
                     )
+                    if max_sym_lev > 0 and max_sym_lev < self.min_leverage:
+                        self.last_reject_reason = (
+                            f"{symbol} max kaldıraç {max_sym_lev}x < min {self.min_leverage}x"
+                        )
+                        return None
                     if max_sym_lev > 0:
                         cand_levs.append(min(self.max_leverage, max_sym_lev))
             except Exception:
                 pass
             for lv in (125, 100, 75, 50, 45, 40, 35, 30, 25, 20, 16, 15, 12, 10, 8, 5):
-                if lv <= self.max_leverage and lv not in cand_levs:
+                if self.min_leverage <= lv <= self.max_leverage and lv not in cand_levs:
                     cand_levs.append(lv)
             if not cand_levs:
+                if self.max_leverage < self.min_leverage:
+                    self.last_reject_reason = (
+                        f"{symbol} max kaldıraç {self.max_leverage}x < min {self.min_leverage}x"
+                    )
+                    return None
                 cand_levs = [self.max_leverage]
             actual_lev = 0
             for try_lev in cand_levs:
+                if try_lev < self.min_leverage:
+                    continue
                 try:
                     lev_res = self._signed_request(
                         "POST", lev_path, {"symbol": symbol, "leverage": try_lev}
                     )
                     actual_lev = int(lev_res.get("leverage") or try_lev)
-                    break
+                    if actual_lev >= self.min_leverage:
+                        break
+                    actual_lev = 0
                 except Exception:
                     continue
-            if actual_lev <= 0:
-                self.last_reject_reason = f"{symbol} kaldıraç ayarlanamadı."
+            if actual_lev < self.min_leverage:
+                self.last_reject_reason = f"{symbol} min {self.min_leverage}x kaldıraç desteklemiyor."
                 return None
             effective_lev = max(1, actual_lev)
             rem_slots = max(1, self.max_positions - len(all_open_syms))
@@ -814,6 +832,8 @@ class BinanceTrader:
             "tp1_pct": float(tp1_pct),
             "fee_buffer_pct": float(fee_buffer_pct),
             "trail_dist_pct": float(trail_dist_pct),
+            "early_be_trig_pct": float(early_be_trig_pct) if use_early_be else 0.0,
+            "early_be_hit": False,
             "tp1_realized_pnl_usd": 0.0,
             "tp1_fee_usd": 0.0,
             "entry_bar_open_time": int(entry_bar_open_time),
@@ -1152,9 +1172,11 @@ class BinanceTrader:
                     "allow_wide_sl": is_long,
                     "v3_mode": is_long,
                     "tp1_hit": bool(is_long and tp1_done),
-                    "tp1_pct": 1.00,
+                    "tp1_pct": 1.10,
                     "fee_buffer_pct": 0.15,
-                    "trail_dist_pct": 1.10,
+                    "trail_dist_pct": 1.20,
+                    "early_be_trig_pct": 0.65,
+                    "early_be_hit": False,
                     "tp1_realized_pnl_usd": 0.0,
                     "tp1_fee_usd": 0.0,
                     "entry_bar_open_time": 0,
@@ -1364,7 +1386,7 @@ class BinanceTrader:
             leg1_net = round(gross_leg1, 4)
 
         fee_buf_pct = float(pos.get("fee_buffer_pct") or 0.15)
-        trail_pct = float(pos.get("trail_dist_pct") or 1.10)
+        trail_pct = float(pos.get("trail_dist_pct") or 1.20)
         peak_px = max(float(pos.get("peak_price") or curr_price), curr_price)
         locked_sl = max(
             entry_px * (1.0 + fee_buf_pct / 100.0),
@@ -1474,7 +1496,7 @@ class BinanceTrader:
                             tp1_hit = True
                     if tp1_hit:
                         fee_buf_pct = float(pos.get("fee_buffer_pct") or 0.15)
-                        trail_pct = float(pos.get("trail_dist_pct") or 1.10)
+                        trail_pct = float(pos.get("trail_dist_pct") or 1.20)
                         floor_sl = entry_px * (1.0 + fee_buf_pct / 100.0)
                         trail_sl = peak_px * (1.0 - trail_pct / 100.0)
                         new_sl = max(float(pos.get("sl_price") or 0.0), floor_sl, trail_sl)
@@ -1488,9 +1510,25 @@ class BinanceTrader:
                         if curr_price <= float(pos.get("sl_price") or 0.0):
                             reason = "TRAILING KÂR (%50)"
                     else:
-                        hard_sl = float(pos.get("sl_price") or (entry_px * 0.97))
+                        # Early BE: if price crossed early_be threshold, lock SL at fee_buffer above entry
+                        early_be_trig = float(pos.get("early_be_trig_pct") or 0.0)
+                        early_be_hit = bool(pos.get("early_be_hit", False))
+                        fee_buf_pct = float(pos.get("fee_buffer_pct") or 0.15)
+                        if early_be_trig > 0 and not early_be_hit and curr_price >= entry_px * (1.0 + early_be_trig / 100.0):
+                            early_be_hit = True
+                            pos["early_be_hit"] = True
+                            be_sl = entry_px * (1.0 + fee_buf_pct / 100.0)
+                            new_sl = max(float(pos.get("sl_price") or 0.0), be_sl)
+                            pos["sl_price"] = new_sl
+                            state_dirty = True
+                            if curr_price > new_sl and self.place_exchange_stop_loss(sym, new_sl, pos_side="LONG"):
+                                pos["exchange_sl_price"] = new_sl
+                        hard_sl = float(pos.get("sl_price") or (entry_px * 0.968))
                         if curr_price <= hard_sl:
-                            reason = "ACİL STOP (-%3.0 Fitil)"
+                            if early_be_hit:
+                                reason = "KÂR KİLİDİ STOP"
+                            else:
+                                reason = "ACİL STOP (-%3.2 Fitil)"
                 elif pos_side == "LONG":
                     be_trig = float(pos.get("be_trigger_pct") or 0.0)
                     if not use_trailing and be_trig > 0 and not pos.get("be_locked") and pnl_pct >= be_trig:
