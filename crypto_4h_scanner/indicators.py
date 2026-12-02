@@ -55,6 +55,9 @@ class SystemEvaluation:
     prev_bar_close: float = 0.0
     prev_bar_real_sell: bool = False
     prev_bar_orange_trigger: bool = False
+    bar_open: float = 0.0
+    bar_low: float = 0.0
+    has_lower_wick: bool = True
 
 
 @dataclass(frozen=True)
@@ -699,6 +702,9 @@ def evaluate_4h_system(
         if "close_time" in df_4h.columns
         else int(open_times.iloc[-1]) + 4 * 3600 * 1000 - 1
     )
+    last_open = float(opens.iloc[-1])
+    last_low = float(lows.iloc[-1])
+    last_has_lower_wick = bool(last_low < last_open)
 
     return SystemEvaluation(
         bar_open_time=int(open_times.iloc[-1]),
@@ -742,6 +748,9 @@ def evaluate_4h_system(
         long_3_trigger=last_long_3_trig,
         short_rev_trigger=last_short_rev_trig,
         real_sell_cond=last_real_sell,
+        bar_open=last_open,
+        bar_low=last_low,
+        has_lower_wick=last_has_lower_wick,
     )
 
 
@@ -1028,6 +1037,9 @@ def evaluate_4h_atr_long_system(
         if "close_time" in df_4h.columns
         else int(open_times.iloc[-1]) + 4 * 3600 * 1000 - 1
     )
+    last_open = float(opens.iloc[-1])
+    last_low = float(lows.iloc[-1])
+    last_has_lower_wick = bool(last_low < last_open)
 
     return SystemEvaluation(
         bar_open_time=int(open_times.iloc[-1]),

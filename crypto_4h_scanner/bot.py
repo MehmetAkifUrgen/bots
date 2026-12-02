@@ -316,7 +316,12 @@ def _process_silent_real_v3(
 
     for res in results:
         ev = res.evaluation
-        if not (ev.orange_trigger and ev.win_rate >= long_min_wr and ev.total_profit_pct >= long_min_profit):
+        if not (
+            ev.orange_trigger
+            and ev.has_lower_wick
+            and ev.win_rate >= long_min_wr
+            and ev.total_profit_pct >= long_min_profit
+        ):
             continue
         if win_ms > 0 and ev.bar_close_time > 0:
             rem_ms = ev.bar_close_time - now_ms
@@ -614,6 +619,7 @@ def main() -> None:
                 1
                 for r in results
                 if r.evaluation.orange_trigger
+                and r.evaluation.has_lower_wick
                 and r.evaluation.win_rate >= long_min_wr
                 and r.evaluation.total_profit_pct >= long_min_profit
             )

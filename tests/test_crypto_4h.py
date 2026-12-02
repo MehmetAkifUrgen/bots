@@ -1507,6 +1507,132 @@ class TestBinanceTrader(unittest.TestCase):
             self.assertIn("[1S SİSTEM] TURUNCU KESİN AL (5/5) — LONG", telegram_msgs[-1])
             self.assertIn("1S Backtest", telegram_msgs[-1])
 
+    def test_4h_lower_wick_gate_waits_for_red_wick(self) -> None:
+        from crypto_4h_scanner.bot import _process_silent_real_v3
+        from crypto_4h_scanner.indicators import SystemEvaluation, evaluate_4h_system
+        from crypto_4h_scanner.telegram_notifier import TelegramNotifier
+
+        # 1) evaluate_4h_system sets has_lower_wick=False when last bar low >= open, True when low < open
+        x = np.linspace(0, 8 * np.pi, 220)
+        df_no_wick = _make_ohlcv(100.0 + 15.0 * np.sin(x))
+        last_idx = df_no_wick.index[-1]
+        df_no_wick.loc[last_idx, "open"] = 100.0
+        df_no_wick.loc[last_idx, "low"] = 100.0
+        df_no_wick.loc[last_idx, "high"] = 105.0
+        df_no_wick.loc[last_idx, "close"] = 104.0
+        ev_no_wick = evaluate_4h_system(df_no_wick)
+        self.assertIsNotNone(ev_no_wick)
+        assert ev_no_wick is not None
+        self.assertFalse(ev_no_wick.has_lower_wick)
+
+        df_with_wick = df_no_wick.copy()
+        df_with_wick.loc[last_idx, "low"] = 99.5
+        ev_with_wick = evaluate_4h_system(df_with_wick)
+        self.assertIsNotNone(ev_with_wick)
+        assert ev_with_wick is not None
+        self.assertTrue(ev_with_wick.has_lower_wick)
+
+        # 2) process_4h_alert_only & _process_silent_real_v3 skip until lower wick appears on same bar
+        with tempfile.TemporaryDirectory() as tmp:
+            paper_trader = BinanceTrader(
+                api_key="p_k",
+                api_secret="p_s",
+                market="papi",
+                min_usd=100.0,
+                max_usd=150.0,
+                max_positions=3,
+                paper_mode=True,
+                paper_initial_balance=100.0,
+                state_file=Path(tmp) / "paper_wick.json",
+            )
+            real_trader = BinanceTrader(
+                api_key="r_k",
+                api_secret="r_s",
+                market="papi",
+                min_usd=100.0,
+                max_usd=150.0,
+                max_positions=3,
+                paper_mode=False,
+                high_lev_fixed_usd=True,
+                state_file=Path(tmp) / "real_wick.json",
+            )
+            real_trader._signed_request = lambda method, path, params=None: (  # type: ignore[method-assign]
+                {"availableBalance": "100.0"}
+                if path == "/papi/v1/um/account"
+                else (
+                    {
+                        "symbols": [
+                            {
+                                "symbol": "NEARUSDT",
+                                "filters": [
+                                    {"filterType": "LOT_SIZE", "stepSize": "0.1", "minQty": "0.1"},
+                                    {"filterType": "PRICE_FILTER", "tickSize": "0.001"},
+                                ],
+                            }
+                        ]
+                    }
+                    if path == "/fapi/v1/exchangeInfo"
+                    else {"orderId": 777111, "avgPrice": "10.0", "executedQty": "15.0"}
+                )
+            )
+            real_trader.get_live_open_positions = lambda: []  # type: ignore[method-assign]
+
+            notifier = TelegramNotifier("tok", "chat", state_file=Path(tmp) / "alert_wick.json")
+            notifier.send_text = lambda text: None  # type: ignore[method-assign]
+
+            bar_open_ms = int(time.time() * 1000) - 30 * 60 * 1000
+            bar_close_ms = bar_open_ms + 4 * 3600 * 1000 - 1
+
+            ev_wait = SystemEvaluation(
+                bar_open_time=bar_open_ms,
+                bar_close_time=bar_close_ms,
+                price=10.0,
+                cond1_buy=True,
+                cond2_buy=True,
+                cond3_buy=True,
+                cond4_buy=True,
+                cond5_buy=True,
+                trend_ok=True,
+                first_three_buy=True,
+                all_five_buy=True,
+                green_trigger=True,
+                orange_trigger=True,
+                exit_trigger=False,
+                exit_reason=None,
+                exit_price=None,
+                exit_trade_pct=None,
+                in_green_pos=True,
+                in_orange_pos=True,
+                be_locked=False,
+                entry_price=10.0,
+                tp_level=10.5,
+                sl_level=9.7,
+                next_res=10.5,
+                prev_sup=9.7,
+                total_trades=20,
+                win_trades=17,
+                win_rate=85.0,
+                total_profit_pct=420.0,
+                bar_open=10.0,
+                bar_low=10.0,
+                has_lower_wick=False,
+            )
+            res_wait = Coin4hResult("NEARUSDT", "papi", 10.0, 4.0, 50_000_000.0, ev_wait, timeframe="4h")
+            st_wait = notifier.process_4h_alert_only([res_wait], trader=paper_trader, dual_mode=True)
+            opened_r_wait, _ = _process_silent_real_v3(real_trader, [res_wait], 65.0, 300.0, 0, False)
+            self.assertEqual(st_wait["long"], 0)
+            self.assertEqual(st_wait["orders_opened"], 0)
+            self.assertEqual(opened_r_wait, 0)
+
+            # Now candle dips below open (lower wick formed) and signal is still active
+            ev_go = SystemEvaluation(**{**ev_wait.__dict__, "bar_low": 9.92, "has_lower_wick": True})
+            res_go = Coin4hResult("NEARUSDT", "papi", 10.0, 4.0, 50_000_000.0, ev_go, timeframe="4h")
+            st_go = notifier.process_4h_alert_only([res_go], trader=paper_trader, dual_mode=True)
+            opened_r_go, _ = _process_silent_real_v3(real_trader, [res_go], 65.0, 300.0, 0, False)
+            self.assertEqual(st_go["long"], 1)
+            self.assertEqual(st_go["orders_opened"], 1)
+            self.assertEqual(opened_r_go, 1)
+
 
 if __name__ == "__main__":
     unittest.main()
