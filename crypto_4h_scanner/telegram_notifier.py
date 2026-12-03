@@ -216,7 +216,7 @@ def format_dual_4h_message(
     if is_long:
         tp = ev.tp_level or ev.next_res or (entry * 1.024)
         tp_pct = ((tp - entry) / entry * 100.0) if entry > 0 else 2.40
-        v3_sl = entry * (1.0 - 3.20 / 100.0)
+        v3_sl = entry * (1.0 - 1.50 / 100.0)
         score_txt = f"{ev.buy_score}/5" if getattr(ev, "buy_score", 0) > 0 else "5/5"
         vol_val = float(getattr(ev, "vol_ratio", 0.0) or 0.0)
         vol_txt = f" | {vol_val:.1f}x Hacim" if vol_val > 0 else ""
@@ -227,7 +227,7 @@ def format_dual_4h_message(
             f"━━━━━━━━━━━━━━━━━━━━\n"
             f"💵 <b>Giriş:</b> <code>{fmt_price(entry)}</code> (Anlık: <code>{fmt_price(res.price)}</code>)\n"
             f"🎯 <b>1. Hedef (TP1 %50 Kâr Al):</b> <code>{fmt_price(tp)}</code> (<b>+{tp_pct:.2f}%</b>)\n"
-            f"🛑 <b>Stop (-%3.20 Kapanış | -%4.80 Fitil):</b> <code>{fmt_price(v3_sl)}</code>\n"
+            f"🛑 <b>Stop (-%1.50 Sabit):</b> <code>{fmt_price(v3_sl)}</code>\n"
             f"🔒 <b>Kâr Kilidi:</b> +%1.20'de +%0.25 kilit | TP1 sonrası %2.00 Zirve Takip\n"
             f"📈 <b>{tf_short} Backtest:</b> <b>%{ev.win_rate:.1f} Başarı</b> ({ev.win_trades}/{ev.total_trades}) | <b>Getiri: %{ev.total_profit_pct:+.1f}</b>\n"
             f"{trade_block}"
@@ -986,7 +986,7 @@ class TelegramNotifier:
                     tp1_hit = bool(pos.get("tp1_hit", False))
                     early_be_hit = bool(pos.get("early_be_hit", False))
                     close_sl_px = float(pos.get("close_sl_price") or 0.0)
-                    close_sl_pct_val = float(pos.get("close_sl_pct") or 3.20)
+                    close_sl_pct_val = float(pos.get("close_sl_pct") or 1.50)
                     # Confirmed bar checks (matching Pine barstate.isconfirmed on 1D, 4H, or 1H)
                     if ev_curr.prev_bar_open_time > entry_bar_ts:
                         tf_raw = getattr(res, "timeframe", "1d")
@@ -1219,8 +1219,8 @@ class TelegramNotifier:
                                 tp1_pct=2.40,
                                 fee_buffer_pct=0.25,
                                 trail_dist_pct=2.00,
-                                close_stop_pct=3.20,
-                                hard_stop_pct=4.80,
+                                close_stop_pct=1.50,
+                                hard_stop_pct=1.50,
                                 use_early_be=True,
                                 early_be_trig_pct=1.20,
                                 entry_bar_open_time=ev.bar_open_time,

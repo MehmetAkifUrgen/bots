@@ -1532,7 +1532,12 @@ class BinanceTrader:
                             if early_be_hit:
                                 reason = "KÂR KİLİDİ STOP"
                             else:
-                                reason = "ACİL STOP (-%3.2 Fitil)"
+                                hard_pct_val = round((1.0 - hard_sl / entry_px) * 100.0, 2) if entry_px > 0 else 1.5
+                                reason = (
+                                    f"STOP (-%{hard_pct_val:g} Sabit)"
+                                    if abs(hard_pct_val - 1.5) < 0.05
+                                    else f"ACİL STOP (-%{hard_pct_val:g} Fitil)"
+                                )
                 elif pos_side == "LONG":
                     be_trig = float(pos.get("be_trigger_pct") or 0.0)
                     if not use_trailing and be_trig > 0 and not pos.get("be_locked") and pnl_pct >= be_trig:
