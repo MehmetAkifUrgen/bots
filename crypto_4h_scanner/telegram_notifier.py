@@ -935,7 +935,7 @@ class TelegramNotifier:
     def process_4h_alert_only(
         self,
         results: list[Coin4hResult],
-        min_win_rate: float = 65.0,
+        min_win_rate: float = 80.0,
         min_profit_pct: float = 300.0,
         dry_run: bool = False,
         trader: BinanceTrader | None = None,
@@ -944,7 +944,7 @@ class TelegramNotifier:
         long_entry_window_minutes: int | None = None,
         short_entry_window_minutes: int | None = None,
         short_top_gainers: int = 20,
-        long_min_win_rate: float = 65.0,
+        long_min_win_rate: float = 80.0,
         long_min_profit_pct: float = 300.0,
         enable_short: bool = False,
     ) -> dict:

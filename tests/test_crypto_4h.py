@@ -1632,7 +1632,7 @@ class TestBinanceTrader(unittest.TestCase):
             )
             res_sig = Coin4hResult("NEARUSDT", "papi", 10.0, 4.0, 50_000_000.0, ev_sig, timeframe="1d")
             st = notifier.process_4h_alert_only([res_sig], trader=paper_trader, dual_mode=True)
-            opened_r, _ = _process_silent_real_v3(real_trader, [res_sig], 65.0, 300.0, 0, False)
+            opened_r, _ = _process_silent_real_v3(real_trader, [res_sig], 80.0, 300.0, 0, False)
 
             self.assertEqual(st["long"], 1)
             self.assertEqual(st["orders_opened"], 1)
