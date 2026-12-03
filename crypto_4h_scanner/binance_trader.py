@@ -1150,11 +1150,10 @@ class BinanceTrader:
                 if not is_bot:
                     continue
                 is_long = pos_side == "LONG"
-                sl_px = (
-                    ep * (1.0 - self.stop_loss_pct / 100.0)
-                    if is_long
-                    else ep * (1.0 + self.stop_loss_pct / 100.0)
-                )
+                if is_long:
+                    sl_px = (ep * 1.0025) if tp1_done else (ep * (1.0 - self.stop_loss_pct / 100.0))
+                else:
+                    sl_px = ep * (1.0 + self.stop_loss_pct / 100.0)
                 tracked[sym] = {
                     "symbol": sym,
                     "side": pos_side,
@@ -1165,21 +1164,22 @@ class BinanceTrader:
                     "notional_usd": round(qty * ep, 2),
                     "initial_notional_usd": round(init_qty * ep, 2),
                     "sl_price": sl_px,
-                    "close_sl_price": 0.0,
-                    "tp_price": None,
+                    "close_sl_price": ep * (1.0 - self.stop_loss_pct / 100.0) if is_long else 0.0,
+                    "close_sl_pct": float(self.stop_loss_pct),
+                    "tp_price": (ep * 1.024) if (is_long and not tp1_done) else None,
                     "exchange_sl_price": sl_px,
                     "peak_price": ep,
                     "trailing_active": False,
                     "use_trailing": False,
                     "be_trigger_pct": 0.0 if is_long else 1.5,
-                    "be_locked": False,
-                    "allow_wide_sl": False,
-                    "v3_mode": False,
+                    "be_locked": bool(is_long and tp1_done),
+                    "allow_wide_sl": bool(is_long),
+                    "v3_mode": bool(is_long),
                     "tp1_hit": bool(is_long and tp1_done),
-                    "tp1_pct": 1.10,
-                    "fee_buffer_pct": 0.15,
-                    "trail_dist_pct": 1.20,
-                    "early_be_trig_pct": 0.65,
+                    "tp1_pct": 2.40,
+                    "fee_buffer_pct": 0.25,
+                    "trail_dist_pct": 2.00,
+                    "early_be_trig_pct": 1.20,
                     "early_be_hit": False,
                     "tp1_realized_pnl_usd": 0.0,
                     "tp1_fee_usd": 0.0,

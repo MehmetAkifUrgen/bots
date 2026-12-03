@@ -1479,9 +1479,11 @@ class TestBinanceTrader(unittest.TestCase):
             )
             rec_synced = rec_trader.sync_live_positions()
             self.assertTrue(rec_synced["DODOXUSDT"]["tp1_hit"])
-            self.assertFalse(rec_synced["DODOXUSDT"]["v3_mode"])
+            self.assertTrue(rec_synced["DODOXUSDT"]["v3_mode"])
+            self.assertAlmostEqual(rec_synced["DODOXUSDT"]["tp1_pct"], 2.40)
+            self.assertAlmostEqual(rec_synced["DODOXUSDT"]["trail_dist_pct"], 2.00)
             self.assertAlmostEqual(rec_synced["DODOXUSDT"]["initial_qty"], 2404.0, places=1)
-            self.assertAlmostEqual(rec_synced["DODOXUSDT"]["sl_price"], 0.0417 * 0.975, places=6)
+            self.assertAlmostEqual(rec_synced["DODOXUSDT"]["sl_price"], 0.0417 * 1.0025, places=6)
 
             # Verify min_adopt_ts_ms ignores old BOT4H_ positions opened before reset
             rec_trader_reset = BinanceTrader(
