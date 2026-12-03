@@ -668,8 +668,8 @@ class TestBinanceTrader(unittest.TestCase):
                 long_min_win_rate=70.0, long_min_profit_pct=300.0
             )
             self.assertEqual(st3["long"], 1)
-            self.assertIn("[4S SİSTEM] TURUNCU KESİN AL (5/5) — LONG", sent[-1])
-            self.assertIn("Kâr Al (Direnç)", sent[-1])
+            self.assertIn("[4S v3.15 ERKEN KIPIRTI]", sent[-1])
+            self.assertIn("1. Hedef (TP1 %50 Kâr Al)", sent[-1])
             self.assertIn("Anlık Giriş", sent[-1])
 
             # Pause (/durdur) blocks new entries; Resume (/baslat) re-enables them
@@ -758,31 +758,34 @@ class TestBinanceTrader(unittest.TestCase):
                 [res_eth], trader=trader, dual_mode=True, long_entry_window_minutes=0
             )
             self.assertEqual(st_open["orders_opened"], 1)
-            pos_thursday = trader._state["open_positions"]["ETHUSDT"]
-            self.assertFalse(pos_thursday.get("v3_mode", False))
-            self.assertFalse(pos_thursday.get("use_trailing", True))
-            self.assertEqual(pos_thursday.get("be_trigger_pct"), 0.0)
+            pos_v315 = trader._state["open_positions"]["ETHUSDT"]
+            self.assertTrue(pos_v315.get("v3_mode", False))
+            self.assertAlmostEqual(pos_v315["tp1_pct"], 2.40)
+            self.assertAlmostEqual(pos_v315["close_sl_price"], 96.80, places=2)
+            self.assertAlmostEqual(pos_v315["sl_price"], 95.20, places=2)
 
-            # Close Thursday position via Pine SAT exit even when paused
+            # Close v3.15 position via confirmed bar close below -3.20% stop even when paused
             notifier.set_paused(True, trader)
-            last_price["p"] = 102.0
+            last_price["p"] = 96.5
             ev_sat = SystemEvaluation(
                 **{
                     **ev_entry.__dict__,
-                    "bar_open_time": bar1_open + 4 * 3600_000,
-                    "price": 102.0,
-                    "real_sell_cond": True,
+                    "bar_open_time": bar1_open + 8 * 3600_000,
+                    "prev_bar_open_time": bar1_open + 4 * 3600_000,
+                    "prev_bar_close": 96.5,
+                    "price": 96.5,
                     "green_trigger": False,
                     "orange_trigger": False,
                 }
             )
-            res_eth_sat = Coin4hResult("ETHUSDT", "papi", 102.0, 5.0, 200_000_000.0, ev_sat, timeframe="4h")
+            res_eth_sat = Coin4hResult("ETHUSDT", "papi", 96.5, 5.0, 200_000_000.0, ev_sat, timeframe="4h")
             st_sat = notifier.process_4h_alert_only(
                 [res_eth_sat], trader=trader, dual_mode=True, long_entry_window_minutes=0
             )
             self.assertEqual(st_sat["orders_closed"], 1)
             self.assertNotIn("ETHUSDT", trader._state["open_positions"])
-            self.assertIn("SAT (4S İndikatör Çıkışı)", sent[-1])
+            self.assertIn("STOP (4S Kapanış -%3.20)", sent[-1])
+            trader._state["open_positions"].pop("ETHUSDT", None)
 
             # Direct v3.7 trader unit check (TP1 50% + trailing 50% + hard stop)
             notifier.set_paused(False, trader)
@@ -1134,11 +1137,17 @@ class TestBinanceTrader(unittest.TestCase):
             self.assertAlmostEqual(pos["entry_fee_usd"], 0.10, places=4)
             self.assertAlmostEqual(trader.get_account_equity(), 99.90, places=2)
 
-            # Close SOLUSDT at 102.0 via SAT (4S İndikatör Çıkışı) -> gross=+$4.00, total fee=$0.10+$0.102=$0.202, net=+$3.798 (~+$3.80), balance=$103.80!
+            # Hit TP1 at 102.4 (+2.40%) then close remaining 50% at 102.0 via confirmed TREND BİTTİ
+            tp1_evs = trader.manage_open_positions({"SOLUSDT": 102.4})
+            self.assertEqual(len(tp1_evs), 1)
+            self.assertTrue(tp1_evs[0]["is_partial"])
             ev_sol_sat = SystemEvaluation(
                 **{
                     **ev_long.__dict__,
-                    "bar_open_time": ev_long.bar_open_time + 4 * 3600_000,
+                    "bar_open_time": ev_long.bar_open_time + 8 * 3600_000,
+                    "prev_bar_open_time": ev_long.bar_open_time + 4 * 3600_000,
+                    "prev_bar_close": 102.0,
+                    "prev_bar_real_sell": True,
                     "price": 102.0,
                     "real_sell_cond": True,
                     "green_trigger": False,
@@ -1149,8 +1158,8 @@ class TestBinanceTrader(unittest.TestCase):
             st_sat = notifier.process_4h_alert_only([res_sol_sat], trader=trader, dual_mode=True)
             self.assertEqual(st_sat["orders_closed"], 1)
             self.assertNotIn("SOLUSDT", trader._state["open_positions"])
-            self.assertIn("SAT (4S İndikatör Çıkışı)", sent[-1])
-            self.assertAlmostEqual(trader.get_account_equity(), 103.798, places=2)
+            self.assertIn("TREND BİTTİ (KAPAT)", sent[-1])
+            self.assertGreater(trader.get_account_equity(), 103.5)
 
             # Second independent $100 wallet for Binance US Stock Futures (ABD BORSA)
             tradifi_trader = BinanceTrader(
@@ -1178,7 +1187,7 @@ class TestBinanceTrader(unittest.TestCase):
             self.assertEqual(rep["today_trades"], 1)
             self.assertEqual(rep["today_wins"], 1)
             self.assertEqual(rep["today_stops"], 0)
-            self.assertAlmostEqual(rep["today_profit_usd"], 3.80, places=2)
+            self.assertAlmostEqual(rep["today_profit_usd"], 4.20, places=2)
 
             b64 = notifier._pack_cloud_payload([trader, tradifi_trader])
             self.assertTrue(len(b64) > 10)
@@ -1187,7 +1196,7 @@ class TestBinanceTrader(unittest.TestCase):
             )
             self.assertIsNotNone(unpacked)
             assert unpacked is not None
-            self.assertAlmostEqual(unpacked["wallets"]["KRİPTO"]["paper_balance"], 103.80, places=1)
+            self.assertAlmostEqual(unpacked["wallets"]["KRİPTO"]["paper_balance"], 104.20, places=1)
             self.assertIn("TSLAUSDT", unpacked["wallets"]["ABD BORSA"]["open_positions"])
 
             # Verify min $100 .. max $200 clamp on wide (-15%) and tight (-1%) stops
@@ -1331,13 +1340,17 @@ class TestBinanceTrader(unittest.TestCase):
             for sym, rpos in real_trader._state["open_positions"].items():
                 self.assertGreaterEqual(rpos["notional_usd"], 100.0)
                 self.assertLessEqual(rpos["notional_usd"], 150.0)
-                self.assertFalse(rpos.get("v3_mode", False))
+                self.assertTrue(rpos.get("v3_mode", False))
 
-            # Verify Thursday SAT (4S İndikatör Çıkışı) exit on real_trader produces ZERO Telegram messages
+            # Verify v3.15 confirmed TREND BİTTİ exit after TP1 on real_trader produces ZERO Telegram messages
+            real_trader._state["open_positions"]["SOLUSDT"]["tp1_hit"] = True
             ev_exit = SystemEvaluation(
                 **{
                     **ev_v3.__dict__,
-                    "bar_open_time": bar_open + 4 * 3600_000,
+                    "bar_open_time": bar_open + 8 * 3600_000,
+                    "prev_bar_open_time": bar_open + 4 * 3600_000,
+                    "prev_bar_close": 10.25,
+                    "prev_bar_real_sell": True,
                     "price": 10.25,
                     "real_sell_cond": True,
                     "orange_trigger": False,
@@ -1504,46 +1517,54 @@ class TestBinanceTrader(unittest.TestCase):
             res_1h_sig = Coin4hResult("AVAXUSDT", "papi", 10.0, 4.0, 50_000_000.0, ev_v3, timeframe="1h")
             st_1h = notifier.process_4h_alert_only([res_1h_sig], trader=paper_trader, dual_mode=True)
             self.assertEqual(st_1h["long"], 1)
-            self.assertIn("[1S SİSTEM] TURUNCU KESİN AL (5/5) — LONG", telegram_msgs[-1])
+            self.assertIn("[1S v3.15 ERKEN KIPIRTI]", telegram_msgs[-1])
             self.assertIn("1S Backtest", telegram_msgs[-1])
 
-    def test_4h_lower_wick_gate_waits_for_red_wick(self) -> None:
+    def test_1d_futures_v315_erken_kipirti_system(self) -> None:
+        from crypto_4h_scanner.binance_scanner import Binance4hScanner, Coin4hResult
         from crypto_4h_scanner.bot import _process_silent_real_v3
-        from crypto_4h_scanner.indicators import SystemEvaluation, evaluate_4h_system
+        from crypto_4h_scanner.indicators import evaluate_futures_v315_system
         from crypto_4h_scanner.telegram_notifier import TelegramNotifier
 
-        # 1) evaluate_4h_system sets has_lower_wick=False when last bar low >= open, True when low < open
         x = np.linspace(0, 8 * np.pi, 220)
-        df_no_wick = _make_ohlcv(100.0 + 15.0 * np.sin(x))
-        last_idx = df_no_wick.index[-1]
-        df_no_wick.loc[last_idx, "open"] = 100.0
-        df_no_wick.loc[last_idx, "low"] = 100.0
-        df_no_wick.loc[last_idx, "high"] = 105.0
-        df_no_wick.loc[last_idx, "close"] = 104.0
-        ev_no_wick = evaluate_4h_system(df_no_wick)
-        self.assertIsNotNone(ev_no_wick)
-        assert ev_no_wick is not None
-        self.assertFalse(ev_no_wick.has_lower_wick)
+        df_1d = _make_ohlcv(100.0 + 15.0 * np.sin(x))
+        df_1d["volume"] = 1000.0
+        # Force a clean breakout + volume spike on the last bar
+        last_idx = df_1d.index[-1]
+        prev_max_h = float(df_1d.loc[last_idx - 3 : last_idx - 1, "high"].max())
+        df_1d.loc[last_idx, "open"] = prev_max_h * 0.99
+        df_1d.loc[last_idx, "high"] = prev_max_h * 1.03
+        df_1d.loc[last_idx, "low"] = prev_max_h * 0.985
+        df_1d.loc[last_idx, "close"] = prev_max_h * 1.025
+        df_1d.loc[last_idx, "volume"] = 2500.0
 
-        df_with_wick = df_no_wick.copy()
-        df_with_wick.loc[last_idx, "low"] = 99.5
-        ev_with_wick = evaluate_4h_system(df_with_wick)
-        self.assertIsNotNone(ev_with_wick)
-        assert ev_with_wick is not None
-        self.assertTrue(ev_with_wick.has_lower_wick)
+        ev_v315 = evaluate_futures_v315_system(df_1d)
+        self.assertIsNotNone(ev_v315)
+        assert ev_v315 is not None
+        self.assertGreaterEqual(ev_v315.vol_ratio, 1.3)
 
-        # 2) process_4h_alert_only & _process_silent_real_v3 skip until lower wick appears on same bar
+        sc = Binance4hScanner(market="papi", max_workers=1)
+        sc.fetch_klines_cached = lambda sym, interval="1d", **kw: df_1d  # type: ignore[method-assign]
+        res_1d = sc._scan_one_4h_bist(
+            {"symbol": "ETHUSDT", "change_24h": 4.2, "volume_24h_usdt": 80_000_000.0},
+            interval="1d",
+            allow_short_scan=False,
+        )
+        self.assertIsNotNone(res_1d)
+        assert res_1d is not None
+        self.assertEqual(res_1d.timeframe, "1d")
+
         with tempfile.TemporaryDirectory() as tmp:
             paper_trader = BinanceTrader(
-                api_key="p_k",
-                api_secret="p_s",
+                api_key="",
+                api_secret="",
                 market="papi",
                 min_usd=100.0,
                 max_usd=150.0,
                 max_positions=3,
                 paper_mode=True,
-                paper_initial_balance=100.0,
-                state_file=Path(tmp) / "paper_wick.json",
+                paper_balance_usd=100.0,
+                state_file=Path(tmp) / "paper_v315.json",
             )
             real_trader = BinanceTrader(
                 api_key="r_k",
@@ -1554,47 +1575,40 @@ class TestBinanceTrader(unittest.TestCase):
                 max_positions=3,
                 paper_mode=False,
                 high_lev_fixed_usd=True,
-                state_file=Path(tmp) / "real_wick.json",
+                state_file=Path(tmp) / "real_v315.json",
             )
+            real_trader._filters_cache = {
+                "NEARUSDT": {"stepSize": 0.1, "minQty": 0.1, "minNotional": 5.0, "tickSize": 0.01}
+            }
+            real_trader.get_free_usdt = lambda: 100.0  # type: ignore[method-assign]
+            real_trader.get_live_open_positions = lambda: {}  # type: ignore[method-assign]
             real_trader._signed_request = lambda method, path, params=None: (  # type: ignore[method-assign]
-                {"availableBalance": "100.0"}
-                if path == "/papi/v1/um/account"
-                else (
-                    {
-                        "symbols": [
-                            {
-                                "symbol": "NEARUSDT",
-                                "filters": [
-                                    {"filterType": "LOT_SIZE", "stepSize": "0.1", "minQty": "0.1"},
-                                    {"filterType": "PRICE_FILTER", "tickSize": "0.001"},
-                                ],
-                            }
-                        ]
-                    }
-                    if path == "/fapi/v1/exchangeInfo"
-                    else {"orderId": 777111, "avgPrice": "10.0", "executedQty": "15.0"}
-                )
+                {"symbol": "NEARUSDT", "leverage": 25}
+                if path == "/papi/v1/um/leverage"
+                else {"orderId": 777111, "avgPrice": "10.0", "executedQty": "15.0"}
             )
-            real_trader.get_live_open_positions = lambda: []  # type: ignore[method-assign]
 
-            notifier = TelegramNotifier("tok", "chat", state_file=Path(tmp) / "alert_wick.json")
-            notifier.send_text = lambda text: None  # type: ignore[method-assign]
+            sent_msgs: list[str] = []
+            notifier = TelegramNotifier("tok", "chat", state_file=Path(tmp) / "alert_v315.json")
+            notifier.send_text = lambda text: sent_msgs.append(text)  # type: ignore[method-assign]
 
-            bar_open_ms = int(time.time() * 1000) - 30 * 60 * 1000
-            bar_close_ms = bar_open_ms + 4 * 3600 * 1000 - 1
+            import time as _time
+            bar_open_ms = int(_time.time() * 1000) - 30 * 60 * 1000
+            bar_close_ms = bar_open_ms + 24 * 3600 * 1000 - 1
+            from crypto_4h_scanner.indicators import SystemEvaluation
 
-            ev_wait = SystemEvaluation(
+            ev_sig = SystemEvaluation(
                 bar_open_time=bar_open_ms,
                 bar_close_time=bar_close_ms,
                 price=10.0,
                 cond1_buy=True,
                 cond2_buy=True,
-                cond3_buy=True,
-                cond4_buy=True,
-                cond5_buy=True,
+                cond3_buy=False,
+                cond4_buy=False,
+                cond5_buy=False,
                 trend_ok=True,
-                first_three_buy=True,
-                all_five_buy=True,
+                first_three_buy=False,
+                all_five_buy=False,
                 green_trigger=True,
                 orange_trigger=True,
                 exit_trigger=False,
@@ -1605,33 +1619,36 @@ class TestBinanceTrader(unittest.TestCase):
                 in_orange_pos=True,
                 be_locked=False,
                 entry_price=10.0,
-                tp_level=10.5,
-                sl_level=9.7,
-                next_res=10.5,
-                prev_sup=9.7,
+                tp_level=10.24,
+                sl_level=9.68,
+                next_res=10.24,
+                prev_sup=9.68,
                 total_trades=20,
                 win_trades=17,
                 win_rate=85.0,
                 total_profit_pct=420.0,
-                bar_open=10.0,
-                bar_low=10.0,
-                has_lower_wick=False,
+                buy_score=2,
+                vol_ratio=1.8,
             )
-            res_wait = Coin4hResult("NEARUSDT", "papi", 10.0, 4.0, 50_000_000.0, ev_wait, timeframe="4h")
-            st_wait = notifier.process_4h_alert_only([res_wait], trader=paper_trader, dual_mode=True)
-            opened_r_wait, _ = _process_silent_real_v3(real_trader, [res_wait], 65.0, 300.0, 0, False)
-            self.assertEqual(st_wait["long"], 0)
-            self.assertEqual(st_wait["orders_opened"], 0)
-            self.assertEqual(opened_r_wait, 0)
+            res_sig = Coin4hResult("NEARUSDT", "papi", 10.0, 4.0, 50_000_000.0, ev_sig, timeframe="1d")
+            st = notifier.process_4h_alert_only([res_sig], trader=paper_trader, dual_mode=True)
+            opened_r, _ = _process_silent_real_v3(real_trader, [res_sig], 65.0, 300.0, 0, False)
 
-            # Now candle dips below open (lower wick formed) and signal is still active
-            ev_go = SystemEvaluation(**{**ev_wait.__dict__, "bar_low": 9.92, "has_lower_wick": True})
-            res_go = Coin4hResult("NEARUSDT", "papi", 10.0, 4.0, 50_000_000.0, ev_go, timeframe="4h")
-            st_go = notifier.process_4h_alert_only([res_go], trader=paper_trader, dual_mode=True)
-            opened_r_go, _ = _process_silent_real_v3(real_trader, [res_go], 65.0, 300.0, 0, False)
-            self.assertEqual(st_go["long"], 1)
-            self.assertEqual(st_go["orders_opened"], 1)
-            self.assertEqual(opened_r_go, 1)
+            self.assertEqual(st["long"], 1)
+            self.assertEqual(st["orders_opened"], 1)
+            self.assertEqual(opened_r, 1)
+            self.assertIn("[1G v3.15 ERKEN KIPIRTI] (2/5 | 1.8x Hacim) — LONG", sent_msgs[-1])
+
+            p_pos = paper_trader._state["open_positions"]["NEARUSDT"]
+            r_pos = real_trader._state["open_positions"]["NEARUSDT"]
+            for pos in (p_pos, r_pos):
+                self.assertTrue(pos["v3_mode"])
+                self.assertAlmostEqual(pos["tp1_pct"], 2.40)
+                self.assertAlmostEqual(pos["fee_buffer_pct"], 0.25)
+                self.assertAlmostEqual(pos["trail_dist_pct"], 2.00)
+                self.assertAlmostEqual(pos["early_be_trig_pct"], 1.20)
+                self.assertAlmostEqual(pos["close_sl_price"], 10.0 * (1.0 - 0.032), places=4)
+                self.assertAlmostEqual(pos["sl_price"], 10.0 * (1.0 - 0.048), places=4)
 
 
 if __name__ == "__main__":

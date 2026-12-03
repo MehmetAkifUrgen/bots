@@ -58,6 +58,8 @@ class SystemEvaluation:
     bar_open: float = 0.0
     bar_low: float = 0.0
     has_lower_wick: bool = True
+    buy_score: int = 0
+    vol_ratio: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -1342,6 +1344,322 @@ def evaluate_futures_v3_system(
         prev_bar_close=prev_bar_c,
         prev_bar_real_sell=prev_real_sell,
         prev_bar_orange_trigger=prev_orange_fired,
+    )
+
+
+def evaluate_futures_v315_system(
+    df_ohlcv: pd.DataFrame,
+    break_lookback: int = 3,
+    close_break_only: bool = False,
+    vol_avg_len: int = 20,
+    vol_mult: float = 1.30,
+    min_buy_score: int = 2,
+    use_wick_guard: bool = False,
+    max_wick_ratio: float = 1.50,
+    use_local_trend: bool = False,
+    use_anti_top: bool = True,
+    confirm_on_close: bool = False,
+    use_early_be: bool = True,
+    early_be_trig_pct: float = 1.20,
+    tp1_pct: float = 2.40,
+    fee_buffer_pct: float = 0.25,
+    trail_dist_pct: float = 2.00,
+    max_stop_pct: float = 3.20,
+    hard_stop_pct: float = 4.80,
+) -> SystemEvaluation | None:
+    """
+    Exact 1:1 port of Pine Script v5:
+    'Kripto Futures v3.15: 4S & 1G Erken Kıpırtı'
+    """
+    if len(df_ohlcv) < 60:
+        return None
+
+    opens = df_ohlcv["open"].astype(float).reset_index(drop=True)
+    highs = df_ohlcv["high"].astype(float).reset_index(drop=True)
+    lows = df_ohlcv["low"].astype(float).reset_index(drop=True)
+    closes = df_ohlcv["close"].astype(float).reset_index(drop=True)
+    volumes = (
+        df_ohlcv["volume"].astype(float).reset_index(drop=True)
+        if "volume" in df_ohlcv.columns
+        else pd.Series(0.0, index=closes.index)
+    )
+    open_times = df_ohlcv["open_time"].astype("int64").reset_index(drop=True)
+
+    k, d = stochastic_rsi(closes, smooth_k=3, smooth_d=3, rsi_length=14, stoch_length=14)
+    rsi_main = wilder_rsi(closes, length=14)
+    rsi_ma = rsi_main.rolling(window=14, min_periods=14).mean()
+    fisher, fisher_trigger = fisher_transform(highs, lows, length=9)
+    wt1, wt2 = wavetrend(highs, lows, closes, n1=10, n2=21)
+    smi, smi_sig, smi_ema9 = stochastic_momentum_index(
+        highs, lows, closes, k_len=10, d_len=3, ema_len=3, ema9_len=9
+    )
+    ema50 = pine_ema(closes, 50)
+    ema200 = pine_ema(closes, 200)
+
+    prev_high_s = highs.shift(1).rolling(window=break_lookback, min_periods=break_lookback).max()
+    vol_sma_s = volumes.rolling(window=vol_avg_len, min_periods=vol_avg_len).mean()
+
+    in_pos = False
+    early_be_hit = False
+    tp1_hit = False
+    entry_price: float | None = None
+    tp1_level: float | None = None
+    sl_level: float | None = None
+    peak_price: float | None = None
+    tp1_locked_gain = 0.0
+    entry_bar_idx: int | None = None
+    total_trades = 0
+    win_trades = 0
+    total_profit_pct = 0.0
+
+    n = len(df_ohlcv)
+    last_entry_fired = False
+    last_exit_trig = False
+    last_exit_reason: str | None = None
+    last_exit_price: float | None = None
+    last_exit_pct: float | None = None
+
+    last_c1 = last_c2 = last_c3 = last_c4 = last_c5 = False
+    last_trend_ok = True
+    last_first3 = last_all5 = False
+    last_buy_score = 0
+    last_vol_ratio = 0.0
+    last_real_sell = False
+    prev_real_sell = False
+    prev_entry_fired = False
+    last_ema200_bull = False
+    last_ema200_bear = False
+
+    for i in range(n):
+        if any(
+            np.isnan(x)
+            for x in (
+                k.iloc[i],
+                d.iloc[i],
+                rsi_main.iloc[i],
+                rsi_ma.iloc[i],
+                wt1.iloc[i],
+                wt2.iloc[i],
+                smi.iloc[i],
+                smi_sig.iloc[i],
+                smi_ema9.iloc[i],
+            )
+        ):
+            continue
+
+        bar_o = float(opens.iloc[i])
+        bar_h = float(highs.iloc[i])
+        bar_l = float(lows.iloc[i])
+        bar_c = float(closes.iloc[i])
+        bar_v = float(volumes.iloc[i])
+        ema50_val = float(ema50.iloc[i])
+        ema200_val = float(ema200.iloc[i])
+
+        c1 = bool(k.iloc[i] > d.iloc[i])
+        c2 = bool(rsi_main.iloc[i] > rsi_ma.iloc[i])
+        c3 = bool(fisher.iloc[i] > fisher_trigger.iloc[i])
+        c4 = bool(wt1.iloc[i] > wt2.iloc[i])
+        c5 = bool(
+            (smi.iloc[i] > smi_sig.iloc[i])
+            and (smi.iloc[i] > smi_ema9.iloc[i])
+            and (smi_sig.iloc[i] > smi_ema9.iloc[i])
+        )
+        buy_score = int(c1) + int(c2) + int(c3) + int(c4) + int(c5)
+
+        prev_high_val = float(prev_high_s.iloc[i])
+        broke_high = (
+            (not np.isnan(prev_high_val))
+            and (bar_c >= bar_o)
+            and ((bar_c > prev_high_val) if close_break_only else (bar_h > prev_high_val))
+        )
+
+        body_size = abs(bar_c - bar_o)
+        upper_wick = bar_h - max(bar_c, bar_o)
+        wick_ok = (not use_wick_guard) or (upper_wick <= max(body_size, 1e-6) * max_wick_ratio)
+
+        vol_sma_val = float(vol_sma_s.iloc[i])
+        vol_ratio = (bar_v / vol_sma_val) if (not np.isnan(vol_sma_val) and vol_sma_val > 0) else 0.0
+        vol_up = (not np.isnan(vol_sma_val)) and (vol_sma_val > 0) and (bar_v >= vol_sma_val * vol_mult)
+
+        trend_ok = (not use_local_trend) or np.isnan(ema50_val) or (bar_c >= ema50_val)
+        not_top_ok = (not use_anti_top) or (float(rsi_main.iloc[i]) < 75.0)
+
+        is_confirmed = i < n - 1
+        time_cond = (not confirm_on_close) or is_confirmed
+        kipirti_spark = broke_high or vol_up
+        can_enter = time_cond and kipirti_spark and wick_ok and (buy_score >= min_buy_score) and trend_ok and not_top_ok
+        real_sell = bool(
+            (smi.iloc[i] < smi_ema9.iloc[i])
+            and (wt1.iloc[i] < wt2.iloc[i])
+            and (fisher.iloc[i] < fisher_trigger.iloc[i])
+        )
+
+        entry_fired = False
+        exit_trig = False
+        exit_reason: str | None = None
+        exit_price: float | None = None
+        exit_pct: float | None = None
+
+        if not in_pos and can_enter:
+            entry_fired = True
+            in_pos = True
+            early_be_hit = False
+            tp1_hit = False
+            tp1_locked_gain = 0.0
+            entry_price = bar_c
+            peak_price = bar_c
+            entry_bar_idx = i
+            tp1_level = entry_price * (1.0 + tp1_pct / 100.0)
+            sl_level = entry_price * (1.0 - max_stop_pct / 100.0)
+
+        if in_pos and entry_bar_idx is not None and i > entry_bar_idx:
+            assert entry_price is not None and tp1_level is not None and sl_level is not None
+            peak_price = max(peak_price if peak_price is not None else bar_h, bar_h)
+
+            if (
+                use_early_be
+                and not tp1_hit
+                and not early_be_hit
+                and bar_h >= entry_price * (1.0 + early_be_trig_pct / 100.0)
+            ):
+                early_be_hit = True
+                sl_level = max(sl_level, entry_price * (1.0 + fee_buffer_pct / 100.0))
+
+            if not tp1_hit and bar_h >= tp1_level:
+                tp1_hit = True
+                exec_tp1 = max(bar_o, tp1_level)
+                tp1_locked_gain = ((exec_tp1 - entry_price) / entry_price) * 100.0
+                sl_level = max(sl_level, entry_price * (1.0 + fee_buffer_pct / 100.0))
+
+            if tp1_hit:
+                trail_sl = peak_price * (1.0 - trail_dist_pct / 100.0)
+                sl_level = max(sl_level, trail_sl)
+
+            hard_stop_px = entry_price * (1.0 - hard_stop_pct / 100.0)
+            hit_hard_stop = (not tp1_hit) and (not early_be_hit) and (bar_l <= hard_stop_px)
+            hit_stop = ((not tp1_hit) and (not early_be_hit) and is_confirmed and (bar_c < sl_level)) or (
+                (tp1_hit or early_be_hit) and (bar_l <= sl_level)
+            )
+            hit_sell = is_confirmed and real_sell and tp1_hit
+
+            if hit_hard_stop or hit_stop:
+                exit_trig = True
+                exec_sl = hard_stop_px if hit_hard_stop else (sl_level if (tp1_hit or early_be_hit) else bar_c)
+                runner_pct = ((exec_sl - entry_price) / entry_price) * 100.0
+                final_pct = (tp1_locked_gain * 0.5 + runner_pct * 0.5) if tp1_hit else runner_pct
+                total_trades += 1
+                total_profit_pct += final_pct
+                if final_pct > 0:
+                    win_trades += 1
+                exit_reason = (
+                    "TRAILING KÂR (%50)"
+                    if tp1_hit
+                    else ("KÂR KİLİDİ" if early_be_hit else ("ACİL STOP" if hit_hard_stop else "STOP"))
+                )
+                exit_price = exec_sl
+                exit_pct = final_pct
+                in_pos = False
+                early_be_hit = False
+                tp1_hit = False
+                tp1_locked_gain = 0.0
+                entry_price = tp1_level = sl_level = peak_price = entry_bar_idx = None
+            elif hit_sell:
+                exit_trig = True
+                runner_pct = ((bar_c - entry_price) / entry_price) * 100.0
+                final_pct = (tp1_locked_gain * 0.5 + runner_pct * 0.5) if tp1_hit else runner_pct
+                total_trades += 1
+                total_profit_pct += final_pct
+                if final_pct > 0:
+                    win_trades += 1
+                exit_reason = "TREND BİTTİ (KAPAT)"
+                exit_price = bar_c
+                exit_pct = final_pct
+                in_pos = False
+                early_be_hit = False
+                tp1_hit = False
+                tp1_locked_gain = 0.0
+                entry_price = tp1_level = sl_level = peak_price = entry_bar_idx = None
+
+        if i == n - 2:
+            prev_real_sell = real_sell
+            prev_entry_fired = entry_fired
+        if i == n - 1:
+            last_entry_fired = entry_fired
+            last_exit_trig = exit_trig
+            last_exit_reason = exit_reason
+            last_exit_price = exit_price
+            last_exit_pct = exit_pct
+            last_c1, last_c2, last_c3, last_c4, last_c5 = c1, c2, c3, c4, c5
+            last_trend_ok = trend_ok and not_top_ok
+            last_first3 = c1 and c2 and c3 and trend_ok and not_top_ok
+            last_all5 = last_first3 and c4 and c5
+            last_buy_score = buy_score
+            last_vol_ratio = round(vol_ratio, 2)
+            last_real_sell = real_sell
+            last_ema200_bull = bool(not np.isnan(ema200_val) and bar_c > ema200_val)
+            last_ema200_bear = bool(not np.isnan(ema200_val) and bar_c < ema200_val)
+
+    last_close = float(closes.iloc[-1])
+    last_open = float(opens.iloc[-1])
+    last_low = float(lows.iloc[-1])
+    prev_bar_ts = int(open_times.iloc[-2]) if n >= 2 else 0
+    prev_bar_c = float(closes.iloc[-2]) if n >= 2 else last_close
+    live_tp1 = last_close * (1.0 + tp1_pct / 100.0)
+    live_sl = last_close * (1.0 - max_stop_pct / 100.0)
+    win_rate = (win_trades / total_trades) * 100.0 if total_trades > 0 else 0.0
+    bar_span_ms = (
+        int(open_times.iloc[-1] - open_times.iloc[-2])
+        if n >= 2 and int(open_times.iloc[-1] - open_times.iloc[-2]) > 0
+        else 24 * 3600 * 1000
+    )
+    bar_close_ts = (
+        int(df_ohlcv["close_time"].iloc[-1])
+        if "close_time" in df_ohlcv.columns
+        else int(open_times.iloc[-1]) + bar_span_ms - 1
+    )
+
+    return SystemEvaluation(
+        bar_open_time=int(open_times.iloc[-1]),
+        price=last_close,
+        cond1_buy=last_c1,
+        cond2_buy=last_c2,
+        cond3_buy=last_c3,
+        cond4_buy=last_c4,
+        cond5_buy=last_c5,
+        trend_ok=last_trend_ok,
+        first_three_buy=last_first3,
+        all_five_buy=last_all5,
+        green_trigger=last_entry_fired,
+        orange_trigger=last_entry_fired,
+        exit_trigger=last_exit_trig,
+        exit_reason=last_exit_reason,
+        exit_price=last_exit_price,
+        exit_trade_pct=last_exit_pct,
+        in_green_pos=in_pos,
+        in_orange_pos=in_pos,
+        be_locked=(tp1_hit or early_be_hit),
+        entry_price=entry_price,
+        tp_level=tp1_level,
+        sl_level=sl_level,
+        next_res=live_tp1,
+        prev_sup=live_sl,
+        total_trades=total_trades,
+        win_trades=win_trades,
+        win_rate=round(win_rate, 2),
+        total_profit_pct=round(total_profit_pct, 2),
+        bar_close_time=bar_close_ts,
+        ema200_bull=last_ema200_bull,
+        ema200_bear=last_ema200_bear,
+        real_sell_cond=last_real_sell,
+        prev_bar_open_time=prev_bar_ts,
+        prev_bar_close=prev_bar_c,
+        prev_bar_real_sell=prev_real_sell,
+        prev_bar_orange_trigger=prev_entry_fired,
+        bar_open=last_open,
+        bar_low=last_low,
+        has_lower_wick=bool(last_low < last_open),
+        buy_score=last_buy_score,
+        vol_ratio=last_vol_ratio,
     )
 
 

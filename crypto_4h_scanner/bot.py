@@ -262,15 +262,18 @@ def _process_silent_real_v3(
         entry_bar_ts = int(pos.get("entry_bar_open_time") or 0)
         if pos.get("v3_mode"):
             tp1_hit = bool(pos.get("tp1_hit", False))
+            early_be_hit = bool(pos.get("early_be_hit", False))
             close_sl_px = float(pos.get("close_sl_price") or 0.0)
             if ev_curr.prev_bar_open_time > entry_bar_ts:
-                tf_s = "1S" if getattr(res, "timeframe", "4h") == "1h" else "4S"
+                tf_raw = getattr(res, "timeframe", "1d")
+                tf_s = "1G" if tf_raw == "1d" else ("1S" if tf_raw == "1h" else "4S")
+                close_sl_pct_val = float(pos.get("close_sl_pct") or 3.20)
                 v3_reason: str | None = None
                 v3_stop = False
-                if not tp1_hit and close_sl_px > 0 and ev_curr.prev_bar_close < close_sl_px:
-                    v3_reason = f"STOP ({tf_s} Kapanış -%2.20)"
+                if not tp1_hit and not early_be_hit and close_sl_px > 0 and ev_curr.prev_bar_close < close_sl_px:
+                    v3_reason = f"STOP ({tf_s} Kapanış -%{close_sl_pct_val:.2f})"
                     v3_stop = True
-                elif ev_curr.prev_bar_real_sell:
+                elif tp1_hit and ev_curr.prev_bar_real_sell:
                     v3_reason = "TREND BİTTİ (KAPAT)"
                     v3_stop = False
                 if v3_reason:
@@ -305,7 +308,7 @@ def _process_silent_real_v3(
     if is_paused:
         return opened, closed_cnt
 
-    # 2) New 4H Pine 5/5 LONG entries (WR>=65%, Profit>=300%, instant, no BE/trailing)
+    # 2) New 1D/4H v3.15 Erken Kıpırtı LONG entries
     now_ms = int(time.time() * 1000)
     win_ms = max(0, long_window_min) * 60 * 1000
     seen_sigs: dict = real_trader._state.setdefault("opened_signals", {})
@@ -318,7 +321,6 @@ def _process_silent_real_v3(
         ev = res.evaluation
         if not (
             ev.orange_trigger
-            and ev.has_lower_wick
             and ev.win_rate >= long_min_wr
             and ev.total_profit_pct >= long_min_profit
         ):
@@ -340,6 +342,14 @@ def _process_silent_real_v3(
                 side="LONG",
                 use_trailing=False,
                 be_trigger_pct=0.0,
+                v3_mode=True,
+                tp1_pct=2.40,
+                fee_buffer_pct=0.25,
+                trail_dist_pct=2.00,
+                close_stop_pct=3.20,
+                hard_stop_pct=4.80,
+                use_early_be=True,
+                early_be_trig_pct=1.20,
                 entry_bar_open_time=ev.bar_open_time,
             )
             if tex:
@@ -521,23 +531,23 @@ def main() -> None:
     long_min_profit = float(os.getenv("LONG_MIN_PROFIT_PCT", "300.0"))
     effective_poll = min(args.poll_seconds, 60)
 
-    scan_interval = os.getenv("V3_TIMEFRAME", "4h").strip().lower()
-    if scan_interval not in ("1h", "4h"):
-        scan_interval = "4h"
-    tf_badge_tr = "1S" if scan_interval == "1h" else "4S"
+    scan_interval = os.getenv("V3_TIMEFRAME", "1d").strip().lower()
+    if scan_interval not in ("1h", "4h", "1d"):
+        scan_interval = "1d"
+    tf_badge_tr = "1G" if scan_interval == "1d" else ("1S" if scan_interval == "1h" else "4S")
 
     enable_short = os.getenv("ENABLE_SHORT", "false").strip().lower() in ("1", "true", "yes")
     short_top_n = int(os.getenv("SHORT_TOP_GAINERS", "20")) or 20
     mode_badge = "GERÇEK BİNANCE"
     trade_mode_str = (
-        f"{mode_badge} (${real_min_usd:.0f}-${real_max_usd:.0f}, Max {real_max_pos} poz, {tf_badge_tr} Pine 5/5 LONG: Direnç/SAT, BE/Trailing Yok)"
+        f"{mode_badge} (${real_min_usd:.0f}-${real_max_usd:.0f}, Max {real_max_pos} poz, {tf_badge_tr} v3.15 Erken Kıpırtı: TP1 +%2.40, Erken Kilit +%1.20, Trail %2.00)"
         if trader
         else "KAPALI (Sadece Bildirim)"
     )
     print(
         f"[{datetime.now().strftime('%H:%M:%S')}] {tf_badge_tr} ({scan_interval.upper()}) LONG Botu başlatıldı | "
         f"Piyasa={args.market.upper()} | OtoAlım={trade_mode_str} | "
-        f"LONG={tf_badge_tr} 5/5 (WR>=%{long_min_wr:g}, Getiri>=%{long_min_profit:g}, Anlık) | "
+        f"LONG={tf_badge_tr} v3.15 Erken (WR>=%{long_min_wr:g}, Getiri>=%{long_min_profit:g}, Anlık) | "
         f"SHORT={'AÇIK' if enable_short else 'KAPALI'} | Periyot={effective_poll}sn"
     )
 
@@ -619,7 +629,6 @@ def main() -> None:
                 1
                 for r in results
                 if r.evaluation.orange_trigger
-                and r.evaluation.has_lower_wick
                 and r.evaluation.win_rate >= long_min_wr
                 and r.evaluation.total_profit_pct >= long_min_profit
             )

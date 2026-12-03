@@ -19,6 +19,7 @@ from .indicators import (
     evaluate_4h_atr_long_system,
     evaluate_4h_system,
     evaluate_futures_v3_system,
+    evaluate_futures_v315_system,
     evaluate_short_15m_system,
     resample_15m_to_45m,
     resample_1h_to_4h,
@@ -28,7 +29,7 @@ FAPI_BASE = "https://fapi.binance.com"
 SPOT_BASE = "https://api.binance.com"
 
 MarketType = Literal["futures", "papi", "spot"]
-TimeframeType = Literal["45m", "1h", "15m", "4h"]
+TimeframeType = Literal["45m", "1h", "15m", "4h", "1d"]
 
 
 @dataclass
@@ -345,16 +346,16 @@ class Binance4hScanner:
         force_15m: bool = False,
     ) -> Coin4hResult | None:
         sym = coin["symbol"]
-        eff_tf: TimeframeType = "1h" if interval == "1h" else "4h"
-        df_ohlcv = self.fetch_klines_cached(
-            sym, interval=eff_tf, initial_limit=1500, pages=4, max_rows=5000
-        )
-        df_1m = self.fetch_klines_cached(
-            sym, interval="1M", initial_limit=36, pages=1, max_rows=48
-        )
-        ev = evaluate_4h_system(
-            df_ohlcv, df_1m=df_1m, pivot_len=7, be_trigger_pct=2.5, ema200_filter=False
-        )
+        eff_tf: TimeframeType = "1d" if interval == "1d" else ("1h" if interval == "1h" else "4h")
+        if eff_tf == "1d":
+            df_ohlcv = self.fetch_klines_cached(
+                sym, interval="1d", initial_limit=1000, pages=1, max_rows=1500
+            )
+        else:
+            df_ohlcv = self.fetch_klines_cached(
+                sym, interval=eff_tf, initial_limit=1500, pages=4, max_rows=5000
+            )
+        ev = evaluate_futures_v315_system(df_ohlcv)
         if ev is None:
             return None
 

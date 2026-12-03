@@ -181,10 +181,10 @@ def format_dual_4h_message(
     short_window_min: int = 15,
 ) -> str:
     is_long = side.upper() == "LONG"
-    tf_raw = tf_override or getattr(res, "timeframe", "4h")
+    tf_raw = tf_override or getattr(res, "timeframe", "1d")
     ev = ev_override or (res.evaluation if is_long else (res.long_evaluation or res.evaluation))
-    tf_label = "1S (1H)" if tf_raw == "1h" else "4S (4H)"
-    tf_short = "1S" if tf_raw == "1h" else "4S"
+    tf_label = "1G (1D)" if tf_raw == "1d" else ("1S (1H)" if tf_raw == "1h" else "4S (4H)")
+    tf_short = "1G" if tf_raw == "1d" else ("1S" if tf_raw == "1h" else "4S")
     entry = trade_exec.price if trade_exec else res.price
     sl = (
         entry * (1.0 - stop_loss_pct / 100.0)
@@ -214,17 +214,21 @@ def format_dual_4h_message(
         trade_block = f"\nℹ️ <i>{html.escape(str(trade_note))}</i>\n"
 
     if is_long:
-        tp = ev.tp_level or ev.next_res
-        tp_pct = ((tp - entry) / entry * 100.0) if entry > 0 else 0.0
+        tp = ev.tp_level or ev.next_res or (entry * 1.024)
+        tp_pct = ((tp - entry) / entry * 100.0) if entry > 0 else 2.40
+        v3_sl = entry * (1.0 - 3.20 / 100.0)
+        score_txt = f"{ev.buy_score}/5" if getattr(ev, "buy_score", 0) > 0 else "5/5"
+        vol_val = float(getattr(ev, "vol_ratio", 0.0) or 0.0)
+        vol_txt = f" | {vol_val:.1f}x Hacim" if vol_val > 0 else ""
         timing_tag = f"Son {long_window_min}dk Mum Kapanışı" if long_window_min > 0 else "Anlık Giriş"
         return (
-            f"🟠 <b>[{tf_short} SİSTEM] TURUNCU KESİN AL (5/5) — LONG</b>\n"
+            f"🟠 <b>[{tf_short} v3.15 ERKEN KIPIRTI] ({score_txt}{vol_txt}) — LONG</b>\n"
             f"🪙 <b>{res.symbol}</b> | <code>{tf_label}</code>\n"
             f"━━━━━━━━━━━━━━━━━━━━\n"
             f"💵 <b>Giriş:</b> <code>{fmt_price(entry)}</code> (Anlık: <code>{fmt_price(res.price)}</code>)\n"
-            f"🎯 <b>Kâr Al (Direnç):</b> <code>{fmt_price(tp)}</code> (<b>+{tp_pct:.2f}%</b>)\n"
-            f"🛑 <b>Stop (-%{stop_loss_pct:g}):</b> <code>{fmt_price(sl)}</code>\n"
-            f"🔒 <b>Çıkış Kuralı:</b> Direnç Kâr Al veya İndikatör SAT (Başabaş Kilidi ve Trailing Yok)\n"
+            f"🎯 <b>1. Hedef (TP1 %50 Kâr Al):</b> <code>{fmt_price(tp)}</code> (<b>+{tp_pct:.2f}%</b>)\n"
+            f"🛑 <b>Stop (-%3.20 Kapanış | -%4.80 Fitil):</b> <code>{fmt_price(v3_sl)}</code>\n"
+            f"🔒 <b>Kâr Kilidi:</b> +%1.20'de +%0.25 kilit | TP1 sonrası %2.00 Zirve Takip\n"
             f"📈 <b>{tf_short} Backtest:</b> <b>%{ev.win_rate:.1f} Başarı</b> ({ev.win_trades}/{ev.total_trades}) | <b>Getiri: %{ev.total_profit_pct:+.1f}</b>\n"
             f"{trade_block}"
             f"━━━━━━━━━━━━━━━━━━━━\n"
@@ -980,18 +984,20 @@ class TelegramNotifier:
                 if pos_side == "LONG" and pos.get("v3_mode"):
                     ev_curr = res.evaluation
                     tp1_hit = bool(pos.get("tp1_hit", False))
+                    early_be_hit = bool(pos.get("early_be_hit", False))
                     close_sl_px = float(pos.get("close_sl_price") or 0.0)
-                    # Confirmed bar checks (matching Pine barstate.isconfirmed on 1H or 4H!)
+                    close_sl_pct_val = float(pos.get("close_sl_pct") or 3.20)
+                    # Confirmed bar checks (matching Pine barstate.isconfirmed on 1D, 4H, or 1H)
                     if ev_curr.prev_bar_open_time > entry_bar_ts:
-                        is_1h_tf = getattr(res, "timeframe", "1h") == "1h"
-                        tf_s = "1S" if is_1h_tf else "4S"
-                        tf_lbl = "1S (1H)" if is_1h_tf else "4S (4H)"
+                        tf_raw = getattr(res, "timeframe", "1d")
+                        tf_s = "1G" if tf_raw == "1d" else ("1S" if tf_raw == "1h" else "4S")
+                        tf_lbl = "1G (1D)" if tf_raw == "1d" else ("1S (1H)" if tf_raw == "1h" else "4S (4H)")
                         v3_reason: str | None = None
                         v3_is_stop = False
-                        if not tp1_hit and close_sl_px > 0 and ev_curr.prev_bar_close < close_sl_px:
-                            v3_reason = f"STOP ({tf_s} Kapanış -%2.20)"
+                        if not tp1_hit and not early_be_hit and close_sl_px > 0 and ev_curr.prev_bar_close < close_sl_px:
+                            v3_reason = f"STOP ({tf_s} Kapanış -%{close_sl_pct_val:.2f})"
                             v3_is_stop = True
-                        elif ev_curr.prev_bar_real_sell:
+                        elif tp1_hit and ev_curr.prev_bar_real_sell:
                             v3_reason = "TREND BİTTİ (KAPAT)"
                             v3_is_stop = False
                         if v3_reason:
@@ -1156,7 +1162,6 @@ class TelegramNotifier:
                 tf_used = res.timeframe
                 if (
                     long_ev.orange_trigger
-                    and long_ev.has_lower_wick
                     and long_ev.win_rate >= long_min_win_rate
                     and long_ev.total_profit_pct >= long_min_profit_pct
                 ):
@@ -1210,6 +1215,14 @@ class TelegramNotifier:
                                 side="LONG",
                                 use_trailing=False,
                                 be_trigger_pct=0.0,
+                                v3_mode=True,
+                                tp1_pct=2.40,
+                                fee_buffer_pct=0.25,
+                                trail_dist_pct=2.00,
+                                close_stop_pct=3.20,
+                                hard_stop_pct=4.80,
+                                use_early_be=True,
+                                early_be_trig_pct=1.20,
                                 entry_bar_open_time=ev.bar_open_time,
                             )
                         elif use_short_15m_mode and sev_15m is not None:
