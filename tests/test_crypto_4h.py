@@ -1648,7 +1648,7 @@ class TestBinanceTrader(unittest.TestCase):
                 self.assertAlmostEqual(pos["tp1_pct"], 2.40)
                 self.assertAlmostEqual(pos["fee_buffer_pct"], 0.25)
                 self.assertAlmostEqual(pos["trail_dist_pct"], 2.00)
-                self.assertAlmostEqual(pos["early_be_trig_pct"], 1.20)
+                self.assertAlmostEqual(pos["early_be_trig_pct"], 0.0)
                 self.assertAlmostEqual(pos["close_sl_price"], 10.0 * (1.0 - 0.015), places=4)
                 self.assertAlmostEqual(pos["sl_price"], 10.0 * (1.0 - 0.015), places=4)
 

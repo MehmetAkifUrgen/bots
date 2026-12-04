@@ -348,8 +348,8 @@ def _process_silent_real_v3(
                 trail_dist_pct=2.00,
                 close_stop_pct=1.50,
                 hard_stop_pct=1.50,
-                use_early_be=True,
-                early_be_trig_pct=1.20,
+                use_early_be=False,
+                early_be_trig_pct=0.0,
                 entry_bar_open_time=ev.bar_open_time,
             )
             if tex:

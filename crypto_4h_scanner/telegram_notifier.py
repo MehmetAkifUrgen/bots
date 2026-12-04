@@ -228,7 +228,7 @@ def format_dual_4h_message(
             f"💵 <b>Giriş:</b> <code>{fmt_price(entry)}</code> (Anlık: <code>{fmt_price(res.price)}</code>)\n"
             f"🎯 <b>1. Hedef (TP1 %50 Kâr Al):</b> <code>{fmt_price(tp)}</code> (<b>+{tp_pct:.2f}%</b>)\n"
             f"🛑 <b>Stop (-%1.50 Sabit):</b> <code>{fmt_price(v3_sl)}</code>\n"
-            f"🔒 <b>Kâr Kilidi:</b> +%1.20'de +%0.25 kilit | TP1 sonrası %2.00 Zirve Takip\n"
+            f"🔒 <b>Kâr Kilidi:</b> Erken Kilit Kapalı | TP1 (+%2.40) sonrası %2.00 Zirve Takip\n"
             f"📈 <b>{tf_short} Backtest:</b> <b>%{ev.win_rate:.1f} Başarı</b> ({ev.win_trades}/{ev.total_trades}) | <b>Getiri: %{ev.total_profit_pct:+.1f}</b>\n"
             f"{trade_block}"
             f"━━━━━━━━━━━━━━━━━━━━\n"
@@ -1221,8 +1221,8 @@ class TelegramNotifier:
                                 trail_dist_pct=2.00,
                                 close_stop_pct=1.50,
                                 hard_stop_pct=1.50,
-                                use_early_be=True,
-                                early_be_trig_pct=1.20,
+                                use_early_be=False,
+                                early_be_trig_pct=0.0,
                                 entry_bar_open_time=ev.bar_open_time,
                             )
                         elif use_short_15m_mode and sev_15m is not None:
