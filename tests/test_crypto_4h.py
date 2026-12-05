@@ -669,7 +669,7 @@ class TestBinanceTrader(unittest.TestCase):
             )
             self.assertEqual(st3["long"], 1)
             self.assertIn("[4S v3.15 ERKEN KIPIRTI]", sent[-1])
-            self.assertIn("1. Hedef (TP1 %50 Kâr Al)", sent[-1])
+            self.assertIn("Trailing Tetik (TP1)", sent[-1])
             self.assertIn("Anlık Giriş", sent[-1])
 
             # Pause (/durdur) blocks new entries; Resume (/baslat) re-enables them
@@ -761,30 +761,30 @@ class TestBinanceTrader(unittest.TestCase):
             pos_v315 = trader._state["open_positions"]["ETHUSDT"]
             self.assertTrue(pos_v315.get("v3_mode", False))
             self.assertAlmostEqual(pos_v315["tp1_pct"], 2.40)
-            self.assertAlmostEqual(pos_v315["close_sl_price"], 98.50, places=2)
-            self.assertAlmostEqual(pos_v315["sl_price"], 98.50, places=2)
+            self.assertAlmostEqual(pos_v315["close_sl_price"], 98.00, places=2)
+            self.assertAlmostEqual(pos_v315["sl_price"], 98.00, places=2)
 
-            # Close v3.15 position via confirmed bar close below -1.50% stop even when paused
+            # Close v3.15 position via intrabar -2.00% stop even when paused
             notifier.set_paused(True, trader)
-            last_price["p"] = 98.4
+            last_price["p"] = 97.9
             ev_sat = SystemEvaluation(
                 **{
                     **ev_entry.__dict__,
                     "bar_open_time": bar1_open + 8 * 3600_000,
                     "prev_bar_open_time": bar1_open + 4 * 3600_000,
-                    "prev_bar_close": 98.4,
-                    "price": 98.4,
+                    "prev_bar_close": 97.9,
+                    "price": 97.9,
                     "green_trigger": False,
                     "orange_trigger": False,
                 }
             )
-            res_eth_sat = Coin4hResult("ETHUSDT", "papi", 98.4, 5.0, 200_000_000.0, ev_sat, timeframe="4h")
+            res_eth_sat = Coin4hResult("ETHUSDT", "papi", 97.9, 5.0, 200_000_000.0, ev_sat, timeframe="4h")
             st_sat = notifier.process_4h_alert_only(
                 [res_eth_sat], trader=trader, dual_mode=True, long_entry_window_minutes=0
             )
             self.assertEqual(st_sat["orders_closed"], 1)
             self.assertNotIn("ETHUSDT", trader._state["open_positions"])
-            self.assertIn("STOP (-%1.5 Sabit)", sent[-1])
+            self.assertIn("ACİL STOP (-%2 Fitil)", sent[-1])
             trader._state["open_positions"].pop("ETHUSDT", None)
 
             # Direct v3.7 trader unit check (TP1 50% + trailing 50% + hard stop)
@@ -1137,24 +1137,26 @@ class TestBinanceTrader(unittest.TestCase):
             self.assertAlmostEqual(pos["entry_fee_usd"], 0.10, places=4)
             self.assertAlmostEqual(trader.get_account_equity(), 99.90, places=2)
 
-            # Hit TP1 at 102.4 (+2.40%) then close remaining 50% at 102.0 via confirmed TREND BİTTİ
+            # Hit TP1 at 102.4 (+2.40%) -> NO partial close (full qty stays open, trailing starts), then close via confirmed TREND BİTTİ at 102.2
+            qty_before_tp1 = paper_qty = trader._state["open_positions"]["SOLUSDT"]["qty"]
             tp1_evs = trader.manage_open_positions({"SOLUSDT": 102.4})
-            self.assertEqual(len(tp1_evs), 1)
-            self.assertTrue(tp1_evs[0]["is_partial"])
+            self.assertEqual(len(tp1_evs), 0)
+            self.assertTrue(trader._state["open_positions"]["SOLUSDT"]["tp1_hit"])
+            self.assertAlmostEqual(trader._state["open_positions"]["SOLUSDT"]["qty"], qty_before_tp1)
             ev_sol_sat = SystemEvaluation(
                 **{
                     **ev_long.__dict__,
                     "bar_open_time": ev_long.bar_open_time + 8 * 3600_000,
                     "prev_bar_open_time": ev_long.bar_open_time + 4 * 3600_000,
-                    "prev_bar_close": 102.0,
+                    "prev_bar_close": 102.2,
                     "prev_bar_real_sell": True,
-                    "price": 102.0,
+                    "price": 102.2,
                     "real_sell_cond": True,
                     "green_trigger": False,
                     "orange_trigger": False,
                 }
             )
-            res_sol_sat = Coin4hResult("SOLUSDT", "papi", 102.0, 4.0, 200_000_000.0, ev_sol_sat, timeframe="4h")
+            res_sol_sat = Coin4hResult("SOLUSDT", "papi", 102.2, 4.0, 200_000_000.0, ev_sol_sat, timeframe="4h")
             st_sat = notifier.process_4h_alert_only([res_sol_sat], trader=trader, dual_mode=True)
             self.assertEqual(st_sat["orders_closed"], 1)
             self.assertNotIn("SOLUSDT", trader._state["open_positions"])
@@ -1649,8 +1651,9 @@ class TestBinanceTrader(unittest.TestCase):
                 self.assertAlmostEqual(pos["fee_buffer_pct"], 0.25)
                 self.assertAlmostEqual(pos["trail_dist_pct"], 2.00)
                 self.assertAlmostEqual(pos["early_be_trig_pct"], 0.0)
-                self.assertAlmostEqual(pos["close_sl_price"], 10.0 * (1.0 - 0.015), places=4)
-                self.assertAlmostEqual(pos["sl_price"], 10.0 * (1.0 - 0.015), places=4)
+                self.assertAlmostEqual(pos["close_sl_price"], 10.0 * (1.0 - 0.020), places=4)
+                self.assertAlmostEqual(pos["sl_price"], 10.0 * (1.0 - 0.020), places=4)
+                self.assertFalse(pos["tp1_partial_close"])
 
 
 if __name__ == "__main__":

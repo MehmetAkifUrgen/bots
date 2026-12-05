@@ -346,10 +346,11 @@ def _process_silent_real_v3(
                 tp1_pct=2.40,
                 fee_buffer_pct=0.25,
                 trail_dist_pct=2.00,
-                close_stop_pct=1.50,
-                hard_stop_pct=1.50,
+                close_stop_pct=2.00,
+                hard_stop_pct=2.00,
                 use_early_be=False,
                 early_be_trig_pct=0.0,
+                tp1_partial_close=False,
                 entry_bar_open_time=ev.bar_open_time,
             )
             if tex:

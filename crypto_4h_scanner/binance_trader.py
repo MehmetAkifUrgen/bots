@@ -521,6 +521,7 @@ class BinanceTrader:
         hard_stop_pct: float = 3.20,
         use_early_be: bool = True,
         early_be_trig_pct: float = 0.65,
+        tp1_partial_close: bool = True,
     ) -> TradeExecution | None:
         """Open a LONG or SHORT position if under max_positions, not in cooldown, and balance allows."""
         self.last_reject_reason = ""
@@ -830,6 +831,7 @@ class BinanceTrader:
             "be_locked": False,
             "allow_wide_sl": bool(allow_wide_sl or v3_mode),
             "v3_mode": bool(v3_mode),
+            "tp1_partial_close": bool(tp1_partial_close),
             "tp1_hit": False,
             "tp1_pct": float(tp1_pct),
             "fee_buffer_pct": float(fee_buffer_pct),
@@ -1175,6 +1177,7 @@ class BinanceTrader:
                     "be_locked": bool(is_long and tp1_done),
                     "allow_wide_sl": bool(is_long),
                     "v3_mode": bool(is_long),
+                    "tp1_partial_close": False,
                     "tp1_hit": bool(is_long and tp1_done),
                     "tp1_pct": 2.40,
                     "fee_buffer_pct": 0.25,
@@ -1493,9 +1496,15 @@ class BinanceTrader:
                 if pos_side == "LONG" and pos.get("v3_mode"):
                     tp1_hit = bool(pos.get("tp1_hit", False))
                     if not tp1_hit and tp_px > 0 and curr_price >= tp_px:
-                        tp1_ev = self._partial_close_v3_tp1(sym, pos, curr_price)
-                        if tp1_ev is not None:
-                            events.append(tp1_ev)
+                        if pos.get("tp1_partial_close", True):
+                            tp1_ev = self._partial_close_v3_tp1(sym, pos, curr_price)
+                            if tp1_ev is not None:
+                                events.append(tp1_ev)
+                                state_dirty = True
+                                tp1_hit = True
+                        else:
+                            pos["tp1_hit"] = True
+                            pos["be_locked"] = True
                             state_dirty = True
                             tp1_hit = True
                     if tp1_hit:
