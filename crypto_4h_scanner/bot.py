@@ -353,9 +353,9 @@ def _process_silent_real_v3(
                 tp1_partial_close=False,
                 entry_bar_open_time=ev.bar_open_time,
             )
+            seen_sigs[sig_key] = int(time.time())
+            real_trader._save_state()
             if tex:
-                seen_sigs[sig_key] = int(time.time())
-                real_trader._save_state()
                 opened += 1
                 print(
                     f"  [SESSİZ GERÇEK AÇILIŞ] {res.symbol} ${tex.notional_usd:.2f} @ {tex.price} (ID:{tex.order_id})"
@@ -392,10 +392,10 @@ def main() -> None:
     paper_balance = float(os.getenv("PAPER_BALANCE_USD", "100.0"))
     paper_min_usd = float(os.getenv("PAPER_MIN_USD", "100.0"))
     paper_max_usd = float(os.getenv("PAPER_MAX_USD", "150.0"))
-    paper_max_pos = int(os.getenv("PAPER_MAX_POSITIONS", "3"))
+    paper_max_pos = int(os.getenv("PAPER_MAX_POSITIONS", "5"))
     real_min_usd = float(os.getenv("REAL_MIN_USD", "100.0"))
     real_max_usd = float(os.getenv("REAL_MAX_USD", "150.0"))
-    real_max_pos = int(os.getenv("REAL_MAX_POSITIONS", "3"))
+    real_max_pos = int(os.getenv("REAL_MAX_POSITIONS", "5"))
     real_max_lev = int(os.getenv("REAL_MAX_LEVERAGE", "125"))
     taker_fee_pct = float(os.getenv("TAKER_FEE_PCT", "0.05"))
     auto_trade_env = os.getenv("AUTO_TRADE", "true").strip().lower() not in ("0", "false", "no")
