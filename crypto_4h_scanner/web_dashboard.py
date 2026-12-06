@@ -233,7 +233,7 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
         </div>
       </div>
       <div style="font-size:0.82rem; color:var(--muted);">
-        WR &ge; %80 | Getiri &ge; %400 | Stop -%2.00 | TP1 +%2.40 Trailing
+        1S (1H) | WR &ge; %80 | Getiri &ge; %200 | Stop -%3.20 | TP1 +%2.40 Trailing
       </div>
     </div>
 
@@ -509,7 +509,8 @@ def build_dashboard_payload(
         for sym, pos in t._state.get("open_positions", {}).items():
             ep = float(pos.get("entry_price") or 0.0)
             res_obj = latest_results.get(sym)
-            curr = float(res_obj.price) if res_obj else ep
+            live_px = t.fetch_public_price(sym) if hasattr(t, "fetch_public_price") else None
+            curr = float(live_px) if (live_px and live_px > 0) else (float(res_obj.price) if res_obj else ep)
             pnl_pct = ((curr - ep) / ep * 100.0) if ep > 0 else 0.0
             positions.append(
                 {
@@ -534,7 +535,8 @@ def build_dashboard_payload(
                 continue
             ep = float(pos.get("entry_price") or 0.0)
             res_obj = latest_results.get(sym)
-            curr = float(res_obj.price) if res_obj else ep
+            live_px = t.fetch_public_price(sym) if hasattr(t, "fetch_public_price") else None
+            curr = float(live_px) if (live_px and live_px > 0) else (float(res_obj.price) if res_obj else ep)
             pnl_pct = ((curr - ep) / ep * 100.0) if ep > 0 else 0.0
             positions.append(
                 {
