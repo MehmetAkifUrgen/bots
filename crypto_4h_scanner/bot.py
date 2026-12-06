@@ -532,9 +532,9 @@ def main() -> None:
     long_min_profit = float(os.getenv("LONG_MIN_PROFIT_PCT", "300.0"))
     effective_poll = min(args.poll_seconds, 60)
 
-    scan_interval = os.getenv("V3_TIMEFRAME", "1d").strip().lower()
+    scan_interval = os.getenv("V3_TIMEFRAME", "4h").strip().lower()
     if scan_interval not in ("1h", "4h", "1d"):
-        scan_interval = "1d"
+        scan_interval = "4h"
     tf_badge_tr = "1G" if scan_interval == "1d" else ("1S" if scan_interval == "1h" else "4S")
 
     enable_short = os.getenv("ENABLE_SHORT", "false").strip().lower() in ("1", "true", "yes")

@@ -181,7 +181,7 @@ def format_dual_4h_message(
     short_window_min: int = 15,
 ) -> str:
     is_long = side.upper() == "LONG"
-    tf_raw = tf_override or getattr(res, "timeframe", "1d")
+    tf_raw = tf_override or getattr(res, "timeframe", "4h")
     ev = ev_override or (res.evaluation if is_long else (res.long_evaluation or res.evaluation))
     tf_label = "1G (1D)" if tf_raw == "1d" else ("1S (1H)" if tf_raw == "1h" else "4S (4H)")
     tf_short = "1G" if tf_raw == "1d" else ("1S" if tf_raw == "1h" else "4S")
