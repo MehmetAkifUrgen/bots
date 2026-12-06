@@ -17,6 +17,7 @@ from dotenv import load_dotenv
 from .binance_scanner import Binance4hScanner
 from .binance_trader import BinanceTrader
 from .telegram_notifier import TelegramNotifier, format_managed_close_message
+from .web_dashboard import DASHBOARD_HTML, analyze_position_with_gemini, build_dashboard_payload
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_STATE_FILE = Path(__file__).resolve().parent / "alert_state.json"
@@ -138,11 +139,65 @@ _HEALTH_STATE: dict = {
 }
 
 
+_DASHBOARD_CTX: dict = {
+    "traders": [],
+    "silent_traders": [],
+    "latest_results": {},
+}
+
+
 def _start_health_server(port: int) -> None:
     class HealthHandler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:  # noqa: N802
-            body = json.dumps(_HEALTH_STATE, ensure_ascii=False).encode("utf-8")
+            path = self.path.split("?")[0]
+            if path == "/health":
+                body = json.dumps(_HEALTH_STATE, ensure_ascii=False).encode("utf-8")
+                ctype = "application/json; charset=utf-8"
+            elif path == "/api/dashboard":
+                payload = build_dashboard_payload(
+                    _HEALTH_STATE,
+                    _DASHBOARD_CTX["traders"],
+                    _DASHBOARD_CTX["silent_traders"],
+                    _DASHBOARD_CTX["latest_results"],
+                )
+                body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+                ctype = "application/json; charset=utf-8"
+            else:
+                body = DASHBOARD_HTML.encode("utf-8")
+                ctype = "text/html; charset=utf-8"
             self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_POST(self) -> None:  # noqa: N802
+            path = self.path.split("?")[0]
+            if path != "/api/ai-analyze":
+                self.send_response(HTTPStatus.NOT_FOUND)
+                self.end_headers()
+                return
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+                raw = self.rfile.read(length) if length > 0 else b"{}"
+                req = json.loads(raw.decode("utf-8"))
+                dash = build_dashboard_payload(
+                    _HEALTH_STATE,
+                    _DASHBOARD_CTX["traders"],
+                    _DASHBOARD_CTX["silent_traders"],
+                    _DASHBOARD_CTX["latest_results"],
+                )
+                out = analyze_position_with_gemini(
+                    str(req.get("symbol") or ""),
+                    str(req.get("api_key") or ""),
+                    dash,
+                    _DASHBOARD_CTX["latest_results"],
+                )
+                body = json.dumps(out, ensure_ascii=False).encode("utf-8")
+                self.send_response(HTTPStatus.OK)
+            except Exception as exc:
+                body = json.dumps({"error": str(exc)}, ensure_ascii=False).encode("utf-8")
+                self.send_response(HTTPStatus.INTERNAL_SERVER_ERROR)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
@@ -154,7 +209,7 @@ def _start_health_server(port: int) -> None:
     server = ThreadingHTTPServer(("0.0.0.0", port), HealthHandler)
     t = threading.Thread(target=server.serve_forever, daemon=True)
     t.start()
-    print(f"[{datetime.now().strftime('%H:%M:%S')}] Health HTTP sunucusu :{port} portunda aktif")
+    print(f"[{datetime.now().strftime('%H:%M:%S')}] 3D Web Dashboard + Health HTTP sunucusu :{port} portunda aktif")
 
 
 def _start_position_monitor(
@@ -493,6 +548,8 @@ def main() -> None:
 
     active_traders = [t for t in (trader, tradifi_trader) if t is not None]
     silent_traders = [real_trader] if real_trader is not None else []
+    _DASHBOARD_CTX["traders"] = active_traders
+    _DASHBOARD_CTX["silent_traders"] = silent_traders
     if (active_traders or silent_traders) and not args.once:
         if any(t.paper_mode for t in active_traders):
             restored = notifier.restore_from_cloud_dashboard(active_traders)
@@ -571,6 +628,7 @@ def main() -> None:
                 extra_15m_symbols=open_short_syms,
                 enable_short=enable_short,
             )
+            _DASHBOARD_CTX["latest_results"] = {r.symbol: r for r in results}
             entry_window_min = int(os.getenv("ENTRY_WINDOW_MINUTES", "0"))
             stats = notifier.process_4h_alert_only(
                 results,
