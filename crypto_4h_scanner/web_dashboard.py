@@ -498,7 +498,7 @@ def build_dashboard_payload(
     positions: list[dict] = []
     paper_balance = 0.0
     closed_history: list[dict] = []
-    max_pos = 5
+    max_pos = 3
 
     for t in traders:
         if t is None:
