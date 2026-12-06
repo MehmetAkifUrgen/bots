@@ -216,7 +216,7 @@ def format_dual_4h_message(
     if is_long:
         tp = ev.tp_level or ev.next_res or (entry * 1.024)
         tp_pct = ((tp - entry) / entry * 100.0) if entry > 0 else 2.40
-        v3_sl = entry * (1.0 - 2.00 / 100.0)
+        v3_sl = entry * (1.0 - 3.20 / 100.0)
         score_txt = f"{ev.buy_score}/5" if getattr(ev, "buy_score", 0) > 0 else "5/5"
         vol_val = float(getattr(ev, "vol_ratio", 0.0) or 0.0)
         vol_txt = f" | {vol_val:.1f}x Hacim" if vol_val > 0 else ""
@@ -227,7 +227,7 @@ def format_dual_4h_message(
             f"━━━━━━━━━━━━━━━━━━━━\n"
             f"💵 <b>Giriş:</b> <code>{fmt_price(entry)}</code> (Anlık: <code>{fmt_price(res.price)}</code>)\n"
             f"🎯 <b>Trailing Tetik (TP1):</b> <code>{fmt_price(tp)}</code> (<b>+{tp_pct:.2f}%</b> — Yarı Kapatma Yok)\n"
-            f"🛑 <b>Stop (-%2.00 Sabit):</b> <code>{fmt_price(v3_sl)}</code>\n"
+            f"🛑 <b>Stop (-%3.20 Sabit):</b> <code>{fmt_price(v3_sl)}</code>\n"
             f"🔒 <b>Kâr Kilidi:</b> Erken Kilit Kapalı | TP1 (+%2.40) sonrası %2.00 Zirve Takip\n"
             f"📈 <b>{tf_short} Backtest:</b> <b>%{ev.win_rate:.1f} Başarı</b> ({ev.win_trades}/{ev.total_trades}) | <b>Getiri: %{ev.total_profit_pct:+.1f}</b>\n"
             f"{trade_block}"
@@ -1264,8 +1264,8 @@ class TelegramNotifier:
                                 tp1_pct=2.40,
                                 fee_buffer_pct=0.25,
                                 trail_dist_pct=2.00,
-                                close_stop_pct=2.00,
-                                hard_stop_pct=2.00,
+                                close_stop_pct=3.20,
+                                hard_stop_pct=3.20,
                                 use_early_be=False,
                                 early_be_trig_pct=0.0,
                                 tp1_partial_close=False,

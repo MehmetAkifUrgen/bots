@@ -761,30 +761,30 @@ class TestBinanceTrader(unittest.TestCase):
             pos_v315 = trader._state["open_positions"]["ETHUSDT"]
             self.assertTrue(pos_v315.get("v3_mode", False))
             self.assertAlmostEqual(pos_v315["tp1_pct"], 2.40)
-            self.assertAlmostEqual(pos_v315["close_sl_price"], 98.00, places=2)
-            self.assertAlmostEqual(pos_v315["sl_price"], 98.00, places=2)
+            self.assertAlmostEqual(pos_v315["close_sl_price"], 96.80, places=2)
+            self.assertAlmostEqual(pos_v315["sl_price"], 96.80, places=2)
 
-            # Close v3.15 position via intrabar -2.00% stop even when paused
+            # Close v3.15 position via intrabar -3.20% stop even when paused
             notifier.set_paused(True, trader)
-            last_price["p"] = 97.9
+            last_price["p"] = 96.7
             ev_sat = SystemEvaluation(
                 **{
                     **ev_entry.__dict__,
                     "bar_open_time": bar1_open + 8 * 3600_000,
                     "prev_bar_open_time": bar1_open + 4 * 3600_000,
-                    "prev_bar_close": 97.9,
-                    "price": 97.9,
+                    "prev_bar_close": 96.7,
+                    "price": 96.7,
                     "green_trigger": False,
                     "orange_trigger": False,
                 }
             )
-            res_eth_sat = Coin4hResult("ETHUSDT", "papi", 97.9, 5.0, 200_000_000.0, ev_sat, timeframe="4h")
+            res_eth_sat = Coin4hResult("ETHUSDT", "papi", 96.7, 5.0, 200_000_000.0, ev_sat, timeframe="4h")
             st_sat = notifier.process_4h_alert_only(
                 [res_eth_sat], trader=trader, dual_mode=True, long_entry_window_minutes=0
             )
             self.assertEqual(st_sat["orders_closed"], 1)
             self.assertNotIn("ETHUSDT", trader._state["open_positions"])
-            self.assertIn("ACİL STOP (-%2 Fitil)", sent[-1])
+            self.assertIn("ACİL STOP (-%3.2 Fitil)", sent[-1])
             trader._state["open_positions"].pop("ETHUSDT", None)
 
             # Direct v3.7 trader unit check (TP1 50% + trailing 50% + hard stop)
@@ -1651,8 +1651,8 @@ class TestBinanceTrader(unittest.TestCase):
                 self.assertAlmostEqual(pos["fee_buffer_pct"], 0.25)
                 self.assertAlmostEqual(pos["trail_dist_pct"], 2.00)
                 self.assertAlmostEqual(pos["early_be_trig_pct"], 0.0)
-                self.assertAlmostEqual(pos["close_sl_price"], 10.0 * (1.0 - 0.020), places=4)
-                self.assertAlmostEqual(pos["sl_price"], 10.0 * (1.0 - 0.020), places=4)
+                self.assertAlmostEqual(pos["close_sl_price"], 10.0 * (1.0 - 0.032), places=4)
+                self.assertAlmostEqual(pos["sl_price"], 10.0 * (1.0 - 0.032), places=4)
                 self.assertFalse(pos["tp1_partial_close"])
 
 

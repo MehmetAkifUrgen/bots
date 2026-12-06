@@ -417,8 +417,8 @@ def _process_silent_real_v3(
                 tp1_pct=2.40,
                 fee_buffer_pct=0.25,
                 trail_dist_pct=2.00,
-                close_stop_pct=2.00,
-                hard_stop_pct=2.00,
+                close_stop_pct=3.20,
+                hard_stop_pct=3.20,
                 use_early_be=False,
                 early_be_trig_pct=0.0,
                 tp1_partial_close=False,
@@ -462,10 +462,10 @@ def main() -> None:
     enable_tradifi = False
     paper_balance = float(os.getenv("PAPER_BALANCE_USD", "100.0"))
     paper_min_usd = float(os.getenv("PAPER_MIN_USD", "100.0"))
-    paper_max_usd = float(os.getenv("PAPER_MAX_USD", "150.0"))
+    paper_max_usd = float(os.getenv("PAPER_MAX_USD", "100.0"))
     paper_max_pos = int(os.getenv("PAPER_MAX_POSITIONS", "3"))
     real_min_usd = float(os.getenv("REAL_MIN_USD", "100.0"))
-    real_max_usd = float(os.getenv("REAL_MAX_USD", "150.0"))
+    real_max_usd = float(os.getenv("REAL_MAX_USD", "100.0"))
     real_max_pos = int(os.getenv("REAL_MAX_POSITIONS", "3"))
     real_max_lev = int(os.getenv("REAL_MAX_LEVERAGE", "125"))
     taker_fee_pct = float(os.getenv("TAKER_FEE_PCT", "0.05"))
