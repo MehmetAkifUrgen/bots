@@ -987,6 +987,51 @@ class TelegramNotifier:
                     early_be_hit = bool(pos.get("early_be_hit", False))
                     close_sl_px = float(pos.get("close_sl_price") or 0.0)
                     close_sl_pct_val = float(pos.get("close_sl_pct") or 1.50)
+                    # Same-bar signal disappearance exit (before TP1)
+                    if (
+                        entry_bar_ts > 0
+                        and ev_curr.bar_open_time == entry_bar_ts
+                        and not tp1_hit
+                        and not ev_curr.orange_trigger
+                    ):
+                        try:
+                            closed = trader.close_position(
+                                res.symbol,
+                                fallback_price=res.price,
+                                is_stop_loss=False,
+                                close_reason="SİNYAL KAYBOLDU (KAPAT)",
+                            )
+                            if closed:
+                                last_h = (
+                                    trader._state.get("closed_history", [])[-1]
+                                    if trader._state.get("closed_history")
+                                    else {}
+                                )
+                                stats["orders_closed"] += 1
+                                tf_raw = getattr(res, "timeframe", "4h")
+                                tf_lbl = "1G (1D)" if tf_raw == "1d" else ("1S (1H)" if tf_raw == "1h" else "4S (4H)")
+                                ev_close = {
+                                    "symbol": res.symbol,
+                                    "side": "LONG",
+                                    "tf_label": tf_lbl,
+                                    "reason": "SİNYAL KAYBOLDU (KAPAT)",
+                                    "entry_price": float(pos.get("entry_price") or closed.price),
+                                    "exit_price": closed.price,
+                                    "pnl_usd": float(last_h.get("pnl_usd", 0.0)),
+                                    "pnl_pct": float(last_h.get("pnl_pct", 0.0)),
+                                    "fee_usd": float(last_h.get("fee_usd", 0.0)),
+                                    "order_id": closed.order_id,
+                                    "is_paper": trader.paper_mode,
+                                    "wallet_name": trader.wallet_name,
+                                    "paper_balance": float(last_h.get("paper_balance", trader.paper_balance_usd)),
+                                    "paper_initial": float(trader._state.get("paper_initial_balance", trader.paper_balance_usd)),
+                                    "paper_trades": int(trader._state.get("paper_total_trades", 0)),
+                                    "paper_wins": int(trader._state.get("paper_win_trades", 0)),
+                                }
+                                self.send_text(format_managed_close_message(ev_close))
+                        except Exception as exc:
+                            stats["errors"].append(f"{res.symbol} SIGNAL_LOST: {exc}")
+                        continue
                     # Confirmed bar checks (matching Pine barstate.isconfirmed on 1D, 4H, or 1H)
                     if ev_curr.prev_bar_open_time > entry_bar_ts:
                         tf_raw = getattr(res, "timeframe", "1d")

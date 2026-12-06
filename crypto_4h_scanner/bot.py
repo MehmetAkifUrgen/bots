@@ -319,6 +319,22 @@ def _process_silent_real_v3(
             tp1_hit = bool(pos.get("tp1_hit", False))
             early_be_hit = bool(pos.get("early_be_hit", False))
             close_sl_px = float(pos.get("close_sl_price") or 0.0)
+            if (
+                entry_bar_ts > 0
+                and ev_curr.bar_open_time == entry_bar_ts
+                and not tp1_hit
+                and not ev_curr.orange_trigger
+            ):
+                try:
+                    c_res = real_trader.close_position(
+                        res.symbol, fallback_price=res.price, is_stop_loss=False, close_reason="SİNYAL KAYBOLDU (KAPAT)"
+                    )
+                    if c_res:
+                        closed_cnt += 1
+                        print(f"  [SESSİZ GERÇEK KAPANIŞ] {res.symbol} -> SİNYAL KAYBOLDU (KAPAT) @ {c_res.price}")
+                except Exception as exc:
+                    print(f"  [SESSİZ GERÇEK] sinyal kaybı kapanış hatası {res.symbol}: {exc}")
+                continue
             if ev_curr.prev_bar_open_time > entry_bar_ts:
                 tf_raw = getattr(res, "timeframe", "1d")
                 tf_s = "1G" if tf_raw == "1d" else ("1S" if tf_raw == "1h" else "4S")
