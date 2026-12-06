@@ -639,15 +639,24 @@ def main() -> None:
             results, errors, duration = scanner.scan_4h_bist_alerts(
                 min_volume_usdt=args.min_volume,
                 limit=args.limit,
-                interval=scan_interval,
+                interval="1h",
                 short_top_gainers=short_top_n,
                 extra_15m_symbols=open_short_syms,
                 enable_short=enable_short,
             )
-            _DASHBOARD_CTX["latest_results"] = {r.symbol: r for r in results}
+            results_15m, errors_15m, dur_15m = scanner.scan_4h_bist_alerts(
+                min_volume_usdt=args.min_volume,
+                limit=args.limit,
+                interval="15m",
+                short_top_gainers=short_top_n,
+                extra_15m_symbols=open_short_syms,
+                enable_short=False,
+            )
+            all_results = results + results_15m
+            _DASHBOARD_CTX["latest_results"] = {r.symbol: r for r in all_results}
             entry_window_min = int(os.getenv("ENTRY_WINDOW_MINUTES", "0"))
             stats = notifier.process_4h_alert_only(
-                results,
+                all_results,
                 min_win_rate=long_min_wr,
                 min_profit_pct=long_min_profit,
                 dry_run=args.dry_run,
@@ -665,7 +674,7 @@ def main() -> None:
                 tradifi_syms = set(tradifi_scanner._active_symbols) if tradifi_scanner is not None else set()
                 _process_silent_real_v3(
                     real_trader,
-                    results,
+                    all_results,
                     long_min_wr=long_min_wr,
                     long_min_profit=long_min_profit,
                     long_window_min=long_window_min,

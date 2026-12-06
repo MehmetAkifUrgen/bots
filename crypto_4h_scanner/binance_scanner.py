@@ -346,10 +346,14 @@ class Binance4hScanner:
         force_15m: bool = False,
     ) -> Coin4hResult | None:
         sym = coin["symbol"]
-        eff_tf: TimeframeType = "1d" if interval == "1d" else ("1h" if interval == "1h" else "4h")
+        eff_tf: TimeframeType = interval if interval in ("15m", "1h", "4h", "1d") else "1h"  # type: ignore[assignment]
         if eff_tf == "1d":
             df_ohlcv = self.fetch_klines_cached(
                 sym, interval="1d", initial_limit=1000, pages=1, max_rows=1500
+            )
+        elif eff_tf == "15m":
+            df_ohlcv = self.fetch_klines_cached(
+                sym, interval="15m", initial_limit=1500, pages=2, max_rows=3000
             )
         else:
             df_ohlcv = self.fetch_klines_cached(
