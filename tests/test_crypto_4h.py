@@ -751,7 +751,7 @@ class TestBinanceTrader(unittest.TestCase):
                 exit_reason=None, exit_price=None, exit_trade_pct=None,
                 in_green_pos=True, in_orange_pos=True, be_locked=False,
                 entry_price=100.0, tp_level=106.0, sl_level=98.5, next_res=106.0, prev_sup=95.0,
-                total_trades=40, win_trades=34, win_rate=85.0, total_profit_pct=420.0,
+                total_trades=40, win_trades=34, win_rate=85.0, total_profit_pct=460.0,
             )
             res_eth = Coin4hResult("ETHUSDT", "papi", 100.0, 4.0, 200_000_000.0, ev_entry, timeframe="4h")
             st_open = notifier.process_4h_alert_only(
@@ -1121,7 +1121,7 @@ class TestBinanceTrader(unittest.TestCase):
                 exit_reason=None, exit_price=None, exit_trade_pct=None,
                 in_green_pos=True, in_orange_pos=True, be_locked=False,
                 entry_price=100.0, tp_level=101.0, sl_level=97.8, next_res=101.0, prev_sup=97.8,
-                total_trades=20, win_trades=17, win_rate=85.0, total_profit_pct=420.0,
+                total_trades=20, win_trades=17, win_rate=85.0, total_profit_pct=460.0,
                 prev_bar_orange_trigger=True,
             )
             res = Coin4hResult("SOLUSDT", "papi", 100.0, 2.0, 200_000_000.0, ev_long, timeframe="4h")
@@ -1311,7 +1311,7 @@ class TestBinanceTrader(unittest.TestCase):
                 exit_reason=None, exit_price=None, exit_trade_pct=None,
                 in_green_pos=True, in_orange_pos=True, be_locked=False,
                 entry_price=10.0, tp_level=10.1, sl_level=9.78, next_res=10.1, prev_sup=9.78,
-                total_trades=30, win_trades=26, win_rate=85.0, total_profit_pct=420.0,
+                total_trades=30, win_trades=26, win_rate=85.0, total_profit_pct=460.0,
                 prev_bar_orange_trigger=True,
             )
             results = [
@@ -1630,13 +1630,13 @@ class TestBinanceTrader(unittest.TestCase):
                 total_trades=20,
                 win_trades=17,
                 win_rate=85.0,
-                total_profit_pct=420.0,
+                total_profit_pct=460.0,
                 buy_score=2,
                 vol_ratio=1.8,
             )
             res_sig = Coin4hResult("NEARUSDT", "papi", 10.0, 4.0, 50_000_000.0, ev_sig, timeframe="1d")
             st = notifier.process_4h_alert_only([res_sig], trader=paper_trader, dual_mode=True)
-            opened_r, _ = _process_silent_real_v3(real_trader, [res_sig], 80.0, 300.0, 0, False)
+            opened_r, _ = _process_silent_real_v3(real_trader, [res_sig], 80.0, 450.0, 0, False)
 
             self.assertEqual(st["long"], 1)
             self.assertEqual(st["orders_opened"], 1)

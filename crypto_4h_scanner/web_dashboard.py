@@ -233,7 +233,7 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
         </div>
       </div>
       <div style="font-size:0.82rem; color:var(--muted);">
-        1S (1H) | WR &ge; %80 | Getiri &ge; %200 | Stop -%3.20 | TP1 +%2.40 Trailing
+        4S (4H) | WR &ge; %80 | Getiri &ge; %450 | Stop -%3.20 | TP1 +%2.40 Trailing
       </div>
     </div>
 

@@ -181,7 +181,7 @@ def format_dual_4h_message(
     short_window_min: int = 15,
 ) -> str:
     is_long = side.upper() == "LONG"
-    tf_raw = tf_override or getattr(res, "timeframe", "1h")
+    tf_raw = tf_override or getattr(res, "timeframe", "4h")
     ev = ev_override or (res.evaluation if is_long else (res.long_evaluation or res.evaluation))
     tf_label = "1G (1D)" if tf_raw == "1d" else ("1S (1H)" if tf_raw == "1h" else "4S (4H)")
     tf_short = "1G" if tf_raw == "1d" else ("1S" if tf_raw == "1h" else "4S")
@@ -936,7 +936,7 @@ class TelegramNotifier:
         self,
         results: list[Coin4hResult],
         min_win_rate: float = 80.0,
-        min_profit_pct: float = 200.0,
+        min_profit_pct: float = 450.0,
         dry_run: bool = False,
         trader: BinanceTrader | None = None,
         dual_mode: bool = True,
@@ -945,7 +945,7 @@ class TelegramNotifier:
         short_entry_window_minutes: int | None = None,
         short_top_gainers: int = 20,
         long_min_win_rate: float = 80.0,
-        long_min_profit_pct: float = 200.0,
+        long_min_profit_pct: float = 450.0,
         enable_short: bool = False,
     ) -> dict:
         """Process 4H signals: LONG on 4H Pine 5/5 (WR>=65%, Profit>=300%, instant), SHORT on 4H 5/5 + EMA200 (last 15m)."""

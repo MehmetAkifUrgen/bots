@@ -602,12 +602,12 @@ def main() -> None:
     long_window_min = int(os.getenv("LONG_ENTRY_WINDOW_MINUTES", "0"))
     short_window_min = int(os.getenv("SHORT_ENTRY_WINDOW_MINUTES", "15"))
     long_min_wr = float(os.getenv("LONG_MIN_WIN_RATE", "80.0"))
-    long_min_profit = float(os.getenv("LONG_MIN_PROFIT_PCT", "200.0"))
+    long_min_profit = float(os.getenv("LONG_MIN_PROFIT_PCT", "450.0"))
     effective_poll = min(args.poll_seconds, 60)
 
-    scan_interval = os.getenv("V3_TIMEFRAME", "1h").strip().lower()
+    scan_interval = os.getenv("V3_TIMEFRAME", "4h").strip().lower()
     if scan_interval not in ("15m", "1h", "4h", "1d"):
-        scan_interval = "1h"
+        scan_interval = "4h"
     tf_badge_tr = "1G" if scan_interval == "1d" else ("1S" if scan_interval == "1h" else "4S")
 
     enable_short = os.getenv("ENABLE_SHORT", "false").strip().lower() in ("1", "true", "yes")
@@ -639,24 +639,15 @@ def main() -> None:
             results, errors, duration = scanner.scan_4h_bist_alerts(
                 min_volume_usdt=args.min_volume,
                 limit=args.limit,
-                interval="1h",
+                interval=scan_interval,
                 short_top_gainers=short_top_n,
                 extra_15m_symbols=open_short_syms,
                 enable_short=enable_short,
             )
-            results_15m, errors_15m, dur_15m = scanner.scan_4h_bist_alerts(
-                min_volume_usdt=args.min_volume,
-                limit=args.limit,
-                interval="15m",
-                short_top_gainers=short_top_n,
-                extra_15m_symbols=open_short_syms,
-                enable_short=False,
-            )
-            all_results = results + results_15m
-            _DASHBOARD_CTX["latest_results"] = {r.symbol: r for r in all_results}
+            _DASHBOARD_CTX["latest_results"] = {r.symbol: r for r in results}
             entry_window_min = int(os.getenv("ENTRY_WINDOW_MINUTES", "0"))
             stats = notifier.process_4h_alert_only(
-                all_results,
+                results,
                 min_win_rate=long_min_wr,
                 min_profit_pct=long_min_profit,
                 dry_run=args.dry_run,
@@ -674,7 +665,7 @@ def main() -> None:
                 tradifi_syms = set(tradifi_scanner._active_symbols) if tradifi_scanner is not None else set()
                 _process_silent_real_v3(
                     real_trader,
-                    all_results,
+                    results,
                     long_min_wr=long_min_wr,
                     long_min_profit=long_min_profit,
                     long_window_min=long_window_min,
