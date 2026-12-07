@@ -228,7 +228,7 @@ def _start_position_monitor(
         last_sync = 0.0
         while True:
             try:
-                notifier.poll_commands(primary, extra_traders=extras)
+                notifier.poll_commands(primary, extra_traders=list(extras) + list(hidden))
                 is_paused = notifier.is_paused(primary)
                 for ht in hidden:
                     if ht.is_paused() != is_paused:
@@ -240,14 +240,14 @@ def _start_position_monitor(
                         if synced:
                             print(
                                 f"[{datetime.now().strftime('%H:%M:%S')}] "
-                                f"[{t.wallet_name}] Açık pozisyon: {list(synced.keys())}"
+                                f"[{t.wallet_name} (SANAL)] Açık pozisyon: {list(synced.keys())}"
                             )
                     for ht in hidden:
                         synced_h = ht.sync_live_positions()
                         if synced_h:
                             print(
                                 f"[{datetime.now().strftime('%H:%M:%S')}] "
-                                f"[SESSİZ GERÇEK] Açık pozisyon: {list(synced_h.keys())}"
+                                f"[GERÇEK (Binance)] Açık pozisyon: {list(synced_h.keys())}"
                             )
                     last_sync = now
                 if not dry_run:
@@ -267,7 +267,7 @@ def _start_position_monitor(
                                 except Exception as exc:
                                     print(f"  Telegram kapanış bildirim hatası: {exc}")
                     if any_closed:
-                        notifier.sync_cloud_dashboard(traders)
+                        notifier.sync_cloud_dashboard(list(traders) + list(hidden))
                     # Silent real Binance management (NEVER sends anything to Telegram!)
                     for ht in hidden:
                         if ht.has_open_positions() or ht.has_pending_close_events():
@@ -579,7 +579,7 @@ def main() -> None:
                 synced = t.sync_live_positions()
                 print(
                     f"[{datetime.now().strftime('%H:%M:%S')}] "
-                    f"[{t.wallet_name}] Pozisyon senkronu: {list(synced.keys()) or 'YOK'}"
+                    f"[{t.wallet_name} (SANAL)] Pozisyon senkronu: {list(synced.keys()) or 'YOK'}"
                 )
             except Exception as exc:
                 print(f"[{datetime.now().strftime('%H:%M:%S')}] [{t.wallet_name}] İlk senkron hatası: {exc}")
@@ -588,12 +588,12 @@ def main() -> None:
                 synced_h = ht.sync_live_positions()
                 print(
                     f"[{datetime.now().strftime('%H:%M:%S')}] "
-                    f"[SESSİZ GERÇEK] Canlı senkron: {list(synced_h.keys()) or 'YOK'}"
+                    f"[GERÇEK (Binance)] Canlı senkron: {list(synced_h.keys()) or 'YOK'}"
                 )
             except Exception as exc:
                 print(f"[{datetime.now().strftime('%H:%M:%S')}] [SESSİZ GERÇEK] İlk senkron hatası: {exc}")
         if any(t.paper_mode for t in active_traders):
-            notifier.sync_cloud_dashboard(active_traders)
+            notifier.sync_cloud_dashboard(active_traders + silent_traders)
         _start_position_monitor(
             active_traders,
             notifier,
@@ -733,7 +733,7 @@ def main() -> None:
                 + tradifi_stats["orders_opened"]
                 + tradifi_stats["orders_closed"]
             ) > 0 and active_traders:
-                notifier.sync_cloud_dashboard(active_traders)
+                notifier.sync_cloud_dashboard(active_traders + silent_traders)
             paused_tag = " [DURDURULDU]" if notifier.is_paused(trader) else ""
             c_bal = f"${trader.get_account_equity():.2f}" if trader else "-"
             t_bal = f"${tradifi_trader.get_account_equity():.2f}" if tradifi_trader else "-"

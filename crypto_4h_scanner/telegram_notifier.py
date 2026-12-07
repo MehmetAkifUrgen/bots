@@ -656,14 +656,21 @@ class TelegramNotifier:
         tz_tr = timezone(timedelta(hours=3))
         now_tr = datetime.now(tz_tr)
         today_str = now_tr.strftime("%Y-%m-%d")
+        # Görünen cüzdan = GERÇEK (Binance ile senkron). Paper yalnızca yedek olarak gösterilir.
+        real_wallets = [t for t in traders if t is not None and not t.paper_mode]
+        paper_wallets = [t for t in traders if t is not None and t.paper_mode]
+        display_wallets = real_wallets or paper_wallets
+        title = (
+            "CANLI GERÇEK KASA PANELİ (Binance)"
+            if real_wallets
+            else "CANLI SANAL KASA PANELİ"
+        )
         lines = [
-            f"📌 <b>CANLI SANAL KASA PANELİ</b> (<i>{now_tr.strftime('%d.%m %H:%M')} TSİ</i>)",
+            f"📌 <b>{title}</b> (<i>{now_tr.strftime('%d.%m %H:%M')} TSİ</i>)",
             "━━━━━━━━━━━━━━━━━━━━",
         ]
         recent_all: list[dict] = []
-        for t in traders:
-            if t is None or not t.paper_mode:
-                continue
+        for t in display_wallets:
             rep = t.get_daily_report(today_str)
             ps = rep["summary"]
             open_pos = rep["open_positions"]
@@ -672,13 +679,25 @@ class TelegramNotifier:
                 if open_pos
                 else "YOK"
             )
-            lines.append(
-                f"🏦 <b>{t.wallet_name}: ${ps['balance']:.2f}</b> ({ps['net_usd']:+.2f}$ / {ps['net_pct']:+.2f}%)\n"
-                f"• Bugün: ✅<b>{rep['today_wins']}</b> Kâr | 🛑<b>{rep['today_stops']}</b> Stop | "
-                f"+${rep['today_profit_usd']:.2f} / ${rep['today_loss_usd']:.2f} (Net: <b>${rep['today_net_usd']:+.2f}</b>)\n"
-                f"• Toplam: {ps['win_trades']}/{ps['total_trades']} işlem | Komisyon: -${ps['total_fees']:.2f}\n"
-                f"• Açık ({len(open_pos)}/{t.max_positions}): <code>{open_str}</code>"
-            )
+            if t.paper_mode:
+                lines.append(
+                    f"🏦 <b>{t.wallet_name}: ${ps['balance']:.2f}</b> ({ps['net_usd']:+.2f}$ / {ps['net_pct']:+.2f}%)\n"
+                    f"• Bugün: ✅<b>{rep['today_wins']}</b> Kâr | 🛑<b>{rep['today_stops']}</b> Stop | "
+                    f"+${rep['today_profit_usd']:.2f} / ${rep['today_loss_usd']:.2f} (Net: <b>${rep['today_net_usd']:+.2f}</b>)\n"
+                    f"• Toplam: {ps['win_trades']}/{ps['total_trades']} işlem | Komisyon: -${ps['total_fees']:.2f}\n"
+                    f"• Açık ({len(open_pos)}/{t.max_positions}): <code>{open_str}</code>"
+                )
+            else:
+                try:
+                    equity = float(t.get_account_equity())
+                except Exception:
+                    equity = float(ps.get("balance") or 0.0)
+                lines.append(
+                    f"💼 <b>{t.wallet_name} (Binance): ${equity:.2f}</b>\n"
+                    f"• Bugün: ✅<b>{rep['today_wins']}</b> Kâr | 🛑<b>{rep['today_stops']}</b> Stop | "
+                    f"Net: <b>${rep['today_net_usd']:+.2f}</b>\n"
+                    f"• Açık ({len(open_pos)}/{t.max_positions}): <code>{open_str}</code>"
+                )
             recent_all.extend(rep["recent_trades"])
 
         if recent_all:
@@ -701,7 +720,7 @@ class TelegramNotifier:
             if msg_id == 0:
                 chat_r = requests.get(f"{base}/getChat", params={"chat_id": self.chat_id}, timeout=self.timeout).json()
                 pinned = (chat_r.get("result") or {}).get("pinned_message") or {}
-                if "CANLI SANAL KASA PANELİ" in str(pinned.get("text") or ""):
+                if "KASA PANELİ" in str(pinned.get("text") or ""):
                     msg_id = int(pinned.get("message_id") or 0)
 
             if msg_id > 0:

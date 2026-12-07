@@ -535,7 +535,7 @@ def build_dashboard_payload(
                 continue
             ep = float(pos.get("entry_price") or 0.0)
             res_obj = latest_results.get(sym)
-            live_px = t.fetch_public_price(sym) if hasattr(t, "fetch_public_price") else None
+            live_px = ht.fetch_public_price(sym) if hasattr(ht, "fetch_public_price") else None
             curr = float(live_px) if (live_px and live_px > 0) else (float(res_obj.price) if res_obj else ep)
             pnl_pct = ((curr - ep) / ep * 100.0) if ep > 0 else 0.0
             positions.append(
