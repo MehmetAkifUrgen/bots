@@ -1244,7 +1244,11 @@ def evaluate_futures_v3_system(
                 exit_trig = True
                 exec_sl = hard_stop_px if hit_hard_stop else (sl_level if (tp1_hit or early_be_hit) else bar_c)
                 runner_pct = ((exec_sl - entry_price) / entry_price) * 100.0
-                final_pct = (tp1_locked_gain * 0.5 + runner_pct * 0.5) if tp1_hit else runner_pct
+                final_pct = (
+                    (tp1_locked_gain * 0.5 + runner_pct * 0.5)
+                    if (tp1_hit and tp1_partial_close)
+                    else runner_pct
+                )
                 total_trades += 1
                 total_profit_pct += final_pct
                 if final_pct > 0:
@@ -1264,7 +1268,11 @@ def evaluate_futures_v3_system(
             elif hit_sell:
                 exit_trig = True
                 runner_pct = ((bar_c - entry_price) / entry_price) * 100.0
-                final_pct = (tp1_locked_gain * 0.5 + runner_pct * 0.5) if tp1_hit else runner_pct
+                final_pct = (
+                    (tp1_locked_gain * 0.5 + runner_pct * 0.5)
+                    if (tp1_hit and tp1_partial_close)
+                    else runner_pct
+                )
                 total_trades += 1
                 total_profit_pct += final_pct
                 if final_pct > 0:
@@ -1366,6 +1374,8 @@ def evaluate_futures_v315_system(
     trail_dist_pct: float = 2.00,
     max_stop_pct: float = 3.20,
     hard_stop_pct: float = 4.80,
+    tp1_partial_close: bool = True,
+    enter_next_bar: bool = False,
 ) -> SystemEvaluation | None:
     """
     Exact 1:1 port of Pine Script v5:
@@ -1400,6 +1410,7 @@ def evaluate_futures_v315_system(
     vol_sma_s = volumes.rolling(window=vol_avg_len, min_periods=vol_avg_len).mean()
 
     in_pos = False
+    pending_entry = False
     early_be_hit = False
     tp1_hit = False
     entry_price: float | None = None
@@ -1500,7 +1511,23 @@ def evaluate_futures_v315_system(
         exit_price: float | None = None
         exit_pct: float | None = None
 
-        if not in_pos and can_enter:
+        if enter_next_bar:
+            # Sinyal KAPANAN mumda oluşur -> giriş BİR SONRAKİ mumun açılışında yapılır
+            if pending_entry and not in_pos:
+                entry_fired = True
+                in_pos = True
+                early_be_hit = False
+                tp1_hit = False
+                tp1_locked_gain = 0.0
+                entry_price = bar_o
+                peak_price = bar_o
+                entry_bar_idx = i
+                tp1_level = entry_price * (1.0 + tp1_pct / 100.0)
+                sl_level = entry_price * (1.0 - max_stop_pct / 100.0)
+                pending_entry = False
+            if not in_pos and can_enter:
+                pending_entry = True
+        elif not in_pos and can_enter:
             entry_fired = True
             in_pos = True
             early_be_hit = False
@@ -1512,7 +1539,9 @@ def evaluate_futures_v315_system(
             tp1_level = entry_price * (1.0 + tp1_pct / 100.0)
             sl_level = entry_price * (1.0 - max_stop_pct / 100.0)
 
-        if in_pos and entry_bar_idx is not None and i > entry_bar_idx:
+        if in_pos and entry_bar_idx is not None and (
+            i > entry_bar_idx or (enter_next_bar and i == entry_bar_idx)
+        ):
             assert entry_price is not None and tp1_level is not None and sl_level is not None
             peak_price = max(peak_price if peak_price is not None else bar_h, bar_h)
 
@@ -1546,7 +1575,11 @@ def evaluate_futures_v315_system(
                 exit_trig = True
                 exec_sl = hard_stop_px if hit_hard_stop else (sl_level if (tp1_hit or early_be_hit) else bar_c)
                 runner_pct = ((exec_sl - entry_price) / entry_price) * 100.0
-                final_pct = (tp1_locked_gain * 0.5 + runner_pct * 0.5) if tp1_hit else runner_pct
+                final_pct = (
+                    (tp1_locked_gain * 0.5 + runner_pct * 0.5)
+                    if (tp1_hit and tp1_partial_close)
+                    else runner_pct
+                )
                 total_trades += 1
                 total_profit_pct += final_pct
                 if final_pct > 0:
@@ -1566,7 +1599,11 @@ def evaluate_futures_v315_system(
             elif hit_sell:
                 exit_trig = True
                 runner_pct = ((bar_c - entry_price) / entry_price) * 100.0
-                final_pct = (tp1_locked_gain * 0.5 + runner_pct * 0.5) if tp1_hit else runner_pct
+                final_pct = (
+                    (tp1_locked_gain * 0.5 + runner_pct * 0.5)
+                    if (tp1_hit and tp1_partial_close)
+                    else runner_pct
+                )
                 total_trades += 1
                 total_profit_pct += final_pct
                 if final_pct > 0:

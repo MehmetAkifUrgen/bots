@@ -359,7 +359,20 @@ class Binance4hScanner:
             df_ohlcv = self.fetch_klines_cached(
                 sym, interval=eff_tf, initial_limit=1500, pages=4, max_rows=5000
             )
-        ev = evaluate_futures_v315_system(df_ohlcv)
+        # WR/backtest, canlı v3.15 execution parametreleriyle BİREBİR aynı olmalı:
+        # erken kâr kilidi AÇIK (+%1.20), sabit -%3.20 stop, TP1'de kısmi kapanış var.
+        # (Aksi halde backtest WR'si, canlıda tutulamayan bir değer üretir.)
+        ev = evaluate_futures_v315_system(
+            df_ohlcv,
+            use_early_be=True,
+            early_be_trig_pct=1.20,
+            tp1_pct=2.40,
+            fee_buffer_pct=0.25,
+            trail_dist_pct=2.00,
+            max_stop_pct=3.20,
+            hard_stop_pct=3.20,
+            tp1_partial_close=True,
+        )
         if ev is None:
             return None
 

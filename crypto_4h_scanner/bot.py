@@ -390,17 +390,20 @@ def _process_silent_real_v3(
 
     for res in results:
         ev = res.evaluation
+        # Giriş, SON KAPANMIŞ barın sinyaline göre yapılır (mid-bar değil).
+        # Böylece canlı giriş, backtest'in "mum kapanışında gir" mantığıyla birebir örtüşür
+        # ve sinyal kaybolduğu için oluşan hatalı zorunlu kapanışlar ortadan kalkar.
         if not (
-            ev.orange_trigger
+            ev.prev_bar_orange_trigger
             and ev.win_rate >= long_min_wr
             and ev.total_profit_pct >= long_min_profit
         ):
             continue
-        if win_ms > 0 and ev.bar_close_time > 0:
-            rem_ms = ev.bar_close_time - now_ms
-            if not (-60_000 <= rem_ms <= win_ms):
+        if win_ms > 0 and ev.prev_bar_open_time > 0:
+            elapsed_ms = now_ms - ev.prev_bar_open_time
+            if not (0 <= elapsed_ms <= win_ms + 60_000):
                 continue
-        sig_key = f"{res.symbol}:{ev.bar_open_time}"
+        sig_key = f"{res.symbol}:{ev.prev_bar_open_time}"
         if sig_key in seen_sigs:
             continue
         try:
@@ -419,10 +422,10 @@ def _process_silent_real_v3(
                 trail_dist_pct=2.00,
                 close_stop_pct=3.20,
                 hard_stop_pct=3.20,
-                use_early_be=False,
-                early_be_trig_pct=0.0,
-                tp1_partial_close=False,
-                entry_bar_open_time=ev.bar_open_time,
+                use_early_be=True,
+                early_be_trig_pct=1.20,
+                tp1_partial_close=True,
+                entry_bar_open_time=ev.prev_bar_open_time,
             )
             seen_sigs[sig_key] = int(time.time())
             real_trader._save_state()
@@ -602,7 +605,7 @@ def main() -> None:
     long_window_min = int(os.getenv("LONG_ENTRY_WINDOW_MINUTES", "0"))
     short_window_min = int(os.getenv("SHORT_ENTRY_WINDOW_MINUTES", "15"))
     long_min_wr = float(os.getenv("LONG_MIN_WIN_RATE", "80.0"))
-    long_min_profit = float(os.getenv("LONG_MIN_PROFIT_PCT", "450.0"))
+    long_min_profit = float(os.getenv("LONG_MIN_PROFIT_PCT", "200.0"))
     effective_poll = min(args.poll_seconds, 60)
 
     scan_interval = os.getenv("V3_TIMEFRAME", "4h").strip().lower()
@@ -621,7 +624,7 @@ def main() -> None:
     print(
         f"[{datetime.now().strftime('%H:%M:%S')}] {tf_badge_tr} ({scan_interval.upper()}) LONG Botu başlatıldı | "
         f"Piyasa={args.market.upper()} | OtoAlım={trade_mode_str} | "
-        f"LONG={tf_badge_tr} v3.15 Erken (WR>=%{long_min_wr:g}, Getiri>=%{long_min_profit:g}, Anlık) | "
+        f"LONG={tf_badge_tr} v3.15 Erken (WR>=%{long_min_wr:g}, Getiri>=%{long_min_profit:g}, Kapanan Bar) | "
         f"SHORT={'AÇIK' if enable_short else 'KAPALI'} | Periyot={effective_poll}sn"
     )
 
@@ -703,7 +706,7 @@ def main() -> None:
             long_now = sum(
                 1
                 for r in results
-                if r.evaluation.orange_trigger
+                if r.evaluation.prev_bar_orange_trigger
                 and r.evaluation.win_rate >= long_min_wr
                 and r.evaluation.total_profit_pct >= long_min_profit
             )
