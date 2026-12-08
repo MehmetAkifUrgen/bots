@@ -917,6 +917,11 @@ class BinanceTrader:
             if qty < rules["minQty"]:
                 qty = float(pos["qty"])
 
+        # -2022 "ReduceOnly Order is rejected" önlemi: mevcut borsa koruma/stop
+        # emirleri (closePosition STOP) açıkken gönderilen reduceOnly kapanış emri
+        # reddedilir. Bu yüzden kapanış emrinden ÖNCE bekleyen emirleri iptal et.
+        self.cancel_exchange_stop_losses(symbol)
+
         if self.paper_mode:
             exec_price = fallback_price
             exec_qty = qty
@@ -963,7 +968,6 @@ class BinanceTrader:
                 exec_price = fallback_price
             close_order_id = str(res.get("orderId", ""))
 
-        self.cancel_exchange_stop_losses(symbol)
         prev_pos = self._state["open_positions"].pop(symbol, None)
         entry_px = float((prev_pos or pos).get("entry_price") or exec_price)
         gross_pnl = (
@@ -1383,6 +1387,9 @@ class BinanceTrader:
             half_qty = _round_step(full_qty * 0.5, rules["stepSize"])
             if half_qty < rules["minQty"] or (full_qty - half_qty) < rules["minQty"]:
                 return None
+            # -2022 "ReduceOnly Order is rejected" önlemi: açık closePosition STOP
+            # emri varken reduceOnly kısmi kapanış emri reddedilir; önce iptal et.
+            self.cancel_exchange_stop_losses(symbol)
             ord_path = "/papi/v1/um/order" if self.market == "papi" else "/fapi/v1/order"
             res = self._signed_request(
                 "POST",
