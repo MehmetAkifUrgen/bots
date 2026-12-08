@@ -234,22 +234,17 @@ def _start_position_monitor(
                     if ht.is_paused() != is_paused:
                         ht.set_paused(is_paused)
                 now = time.time()
-                if now - last_sync >= 15.0:
+                if now - last_sync >= 60.0:
                     # last_sync'i önce güncelle: bir senkron hatası pozisyon yönetimini atlatmasın.
+                    # 60sn: /papi/v1/um/positionRisk tüm sembolleri döndürdüğünden proxy bant tüketimini azaltır.
                     last_sync = now
                     for t in traders:
                         try:
-                            synced = t.sync_live_positions()
+                            t.sync_live_positions()
                         except Exception as exc:
                             print(
                                 f"[{datetime.now().strftime('%H:%M:%S')}] "
                                 f"[{t.wallet_name} (SANAL)] Pozisyon senkron hatası: {exc}"
-                            )
-                            continue
-                        if synced:
-                            print(
-                                f"[{datetime.now().strftime('%H:%M:%S')}] "
-                                f"[{t.wallet_name} (SANAL)] Açık pozisyon: {list(synced.keys())}"
                             )
                     for ht in hidden:
                         try:
@@ -605,11 +600,7 @@ def main() -> None:
                 print(f"[{datetime.now().strftime('%H:%M:%S')}] Sanal kasa verileri bulut panelinden geri yüklendi!")
         for t in active_traders:
             try:
-                synced = t.sync_live_positions()
-                print(
-                    f"[{datetime.now().strftime('%H:%M:%S')}] "
-                    f"[{t.wallet_name} (SANAL)] Pozisyon senkronu: {list(synced.keys()) or 'YOK'}"
-                )
+                t.sync_live_positions()
             except Exception as exc:
                 print(f"[{datetime.now().strftime('%H:%M:%S')}] [{t.wallet_name}] İlk senkron hatası: {exc}")
         for ht in silent_traders:
