@@ -1244,11 +1244,7 @@ def evaluate_futures_v3_system(
                 exit_trig = True
                 exec_sl = hard_stop_px if hit_hard_stop else (sl_level if (tp1_hit or early_be_hit) else bar_c)
                 runner_pct = ((exec_sl - entry_price) / entry_price) * 100.0
-                final_pct = (
-                    (tp1_locked_gain * 0.5 + runner_pct * 0.5)
-                    if (tp1_hit and tp1_partial_close)
-                    else runner_pct
-                )
+                final_pct = (tp1_locked_gain * 0.5 + runner_pct * 0.5) if tp1_hit else runner_pct
                 total_trades += 1
                 total_profit_pct += final_pct
                 if final_pct > 0:
@@ -1268,11 +1264,7 @@ def evaluate_futures_v3_system(
             elif hit_sell:
                 exit_trig = True
                 runner_pct = ((bar_c - entry_price) / entry_price) * 100.0
-                final_pct = (
-                    (tp1_locked_gain * 0.5 + runner_pct * 0.5)
-                    if (tp1_hit and tp1_partial_close)
-                    else runner_pct
-                )
+                final_pct = (tp1_locked_gain * 0.5 + runner_pct * 0.5) if tp1_hit else runner_pct
                 total_trades += 1
                 total_profit_pct += final_pct
                 if final_pct > 0:
@@ -1575,11 +1567,7 @@ def evaluate_futures_v315_system(
                 exit_trig = True
                 exec_sl = hard_stop_px if hit_hard_stop else (sl_level if (tp1_hit or early_be_hit) else bar_c)
                 runner_pct = ((exec_sl - entry_price) / entry_price) * 100.0
-                final_pct = (
-                    (tp1_locked_gain * 0.5 + runner_pct * 0.5)
-                    if (tp1_hit and tp1_partial_close)
-                    else runner_pct
-                )
+                final_pct = (tp1_locked_gain * 0.5 + runner_pct * 0.5) if tp1_hit else runner_pct
                 total_trades += 1
                 total_profit_pct += final_pct
                 if final_pct > 0:
@@ -1599,11 +1587,7 @@ def evaluate_futures_v315_system(
             elif hit_sell:
                 exit_trig = True
                 runner_pct = ((bar_c - entry_price) / entry_price) * 100.0
-                final_pct = (
-                    (tp1_locked_gain * 0.5 + runner_pct * 0.5)
-                    if (tp1_hit and tp1_partial_close)
-                    else runner_pct
-                )
+                final_pct = (tp1_locked_gain * 0.5 + runner_pct * 0.5) if tp1_hit else runner_pct
                 total_trades += 1
                 total_profit_pct += final_pct
                 if final_pct > 0:
