@@ -16,6 +16,7 @@ from dotenv import load_dotenv
 
 from .binance_scanner import Binance4hScanner
 from .binance_trader import BinanceTrader
+from .pump_watch import format_pump_watch_message, run_pump_watch
 from .telegram_notifier import TelegramNotifier, format_managed_close_message
 from .web_dashboard import DASHBOARD_HTML, analyze_position_with_gemini, build_dashboard_payload
 
@@ -125,6 +126,11 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         default=int(os.getenv("PORT", "0")),
         help="Railway / cloud web servisi için HTTP health portu",
+    )
+    p.add_argument(
+        "--pump-watch-once",
+        action="store_true",
+        help="Sadece Pump-Watch ön-sinyal taramasını yapıp sonucu yazdır ve çık (emir açmaz)",
     )
     return p
 
@@ -586,6 +592,23 @@ def main() -> None:
         else None
     )
 
+    if args.pump_watch_once:
+        rows = run_pump_watch(
+            scanner,
+            top_n=int(os.getenv("PUMP_WATCH_TOP_N", "60")),
+            skip_top_n=int(os.getenv("PUMP_WATCH_SKIP_TOP_N", "15")),
+            min_volume_usdt=float(os.getenv("PUMP_WATCH_MIN_VOLUME_USDT", "1000000")),
+            min_score=float(os.getenv("PUMP_WATCH_MIN_SCORE", "45")),
+        )
+        if rows:
+            msg = format_pump_watch_message(rows)
+            print(msg)
+            if not args.dry_run:
+                notifier.send_text(msg)
+        else:
+            print("Pump-Watch: eşik üstü aday yok.")
+        return
+
     if args.port > 0 and not args.once:
         _start_health_server(args.port)
 
@@ -647,6 +670,21 @@ def main() -> None:
         f"LONG={tf_badge_tr} v3.15 Erken (WR>=%{long_min_wr:g}, Getiri>=%{long_min_profit:g}, Kapanan Bar) | "
         f"SHORT={'AÇIK' if enable_short else 'KAPALI'} | Periyot={effective_poll}sn"
     )
+
+    # --- Pump-Watch: bağımsız ön-sinyal izleme listesi (oto-işlem YOK) ---
+    pump_watch_enabled = os.getenv("PUMP_WATCH_ENABLED", "true").strip().lower() not in ("0", "false", "no")
+    pump_watch_interval_sec = max(300, int(float(os.getenv("PUMP_WATCH_INTERVAL_MIN", "30")) * 60))
+    pump_watch_top_n = int(os.getenv("PUMP_WATCH_TOP_N", "60"))
+    pump_watch_skip_top = int(os.getenv("PUMP_WATCH_SKIP_TOP_N", "15"))
+    pump_watch_min_vol = float(os.getenv("PUMP_WATCH_MIN_VOLUME_USDT", "1000000"))
+    pump_watch_min_score = float(os.getenv("PUMP_WATCH_MIN_SCORE", "45"))
+    pump_watch_cooldown_h = float(os.getenv("PUMP_WATCH_COOLDOWN_HOURS", "8"))
+    last_pump_watch = 0.0
+    if pump_watch_enabled:
+        print(
+            f"[{datetime.now().strftime('%H:%M:%S')}] 🚀 Pump-Watch aktif "
+            f"(her {pump_watch_interval_sec // 60} dk, oto-işlem YOK, sadece izleme listesi)"
+        )
 
     while True:
         try:
@@ -766,6 +804,34 @@ def main() -> None:
             )
             if stats["errors"]:
                 print("  Hatalar:", stats["errors"][:5])
+
+            # --- PUMP-WATCH: bağımsız ön-sinyal izleme listesi (oto-işlem YOK, hatası döngüyü bozmaz) ---
+            if pump_watch_enabled and not args.once:
+                now_pw = time.time()
+                if now_pw - last_pump_watch >= pump_watch_interval_sec:
+                    last_pump_watch = now_pw
+                    try:
+                        pw_rows = run_pump_watch(
+                            scanner,
+                            top_n=pump_watch_top_n,
+                            skip_top_n=pump_watch_skip_top,
+                            min_volume_usdt=pump_watch_min_vol,
+                            min_score=pump_watch_min_score,
+                            cooldown_hours=pump_watch_cooldown_h,
+                        )
+                        if pw_rows:
+                            if not args.dry_run:
+                                notifier.send_text(format_pump_watch_message(pw_rows))
+                            print(
+                                f"[{datetime.now().strftime('%H:%M:%S')}] 🚀 Pump-Watch: "
+                                + ", ".join(f"{r['symbol']}({r['score']:.0f})" for r in pw_rows)
+                            )
+                        else:
+                            print(
+                                f"[{datetime.now().strftime('%H:%M:%S')}] 🚀 Pump-Watch: tarandı, eşik üstü aday yok"
+                            )
+                    except Exception as exc:
+                        print(f"[{datetime.now().strftime('%H:%M:%S')}] Pump-Watch hatası: {exc}")
         except Exception as exc:
             err_str = str(exc)
             _HEALTH_STATE.update({"status": "error", "last_error": err_str})
