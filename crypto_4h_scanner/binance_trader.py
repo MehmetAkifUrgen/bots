@@ -325,34 +325,47 @@ class BinanceTrader:
         if not self.is_configured:
             raise RuntimeError("BINANCE_API_KEY veya BINANCE_API_SECRET eksik.")
 
-        proxies = (
-            {"http": self.proxy_url, "https": self.proxy_url}
-            if self.proxy_url
-            else None
-        )
-        offset = getattr(self, "_time_offset_ms", 0)
-        for attempt in range(2):
-            payload = dict(params or {})
-            payload["timestamp"] = int(time.time() * 1000) + offset
-            payload.setdefault("recvWindow", 10000)
-            query = urlencode(payload)
-            sig = hmac.new(
-                self.api_secret.encode("utf-8"),
-                query.encode("utf-8"),
-                hashlib.sha256,
-            ).hexdigest()
-            url = f"{self._base_url()}{path}?{query}&signature={sig}"
-            headers = {"X-MBX-APIKEY": self.api_key}
-            resp = requests.request(
-                method, url, headers=headers, proxies=proxies, timeout=self.timeout
+        # Proxy varsa önce onunla, olmazsa (ağ/proxy hatasında) doğrudan bağlantıyla dene.
+        proxy_attempts = [self.proxy_url, ""] if self.proxy_url else [""]
+        last_exc: Exception | None = None
+        for proxy in proxy_attempts:
+            proxies = (
+                {"http": proxy, "https": proxy}
+                if proxy
+                else None
             )
-            if resp.status_code == 400 and "-1021" in resp.text and attempt == 0:
-                self._sync_server_time(proxies=proxies)
-                offset = getattr(self, "_time_offset_ms", 0)
-                continue
-            if resp.status_code >= 400:
-                raise RuntimeError(f"Binance API {resp.status_code}: {resp.text}")
-            return resp.json()
+            offset = getattr(self, "_time_offset_ms", 0)
+            for attempt in range(2):
+                payload = dict(params or {})
+                payload["timestamp"] = int(time.time() * 1000) + offset
+                payload.setdefault("recvWindow", 10000)
+                query = urlencode(payload)
+                sig = hmac.new(
+                    self.api_secret.encode("utf-8"),
+                    query.encode("utf-8"),
+                    hashlib.sha256,
+                ).hexdigest()
+                url = f"{self._base_url()}{path}?{query}&signature={sig}"
+                headers = {"X-MBX-APIKEY": self.api_key}
+                try:
+                    resp = requests.request(
+                        method, url, headers=headers, proxies=proxies, timeout=self.timeout
+                    )
+                except requests.exceptions.RequestException as exc:
+                    # Proxy/bağlantı hatası: bu yolu bırak, sıradaki ağ yolunu (doğrudan) dene.
+                    last_exc = exc
+                    break
+                if resp.status_code == 400 and "-1021" in resp.text and attempt == 0:
+                    self._sync_server_time(proxies=proxies)
+                    offset = getattr(self, "_time_offset_ms", 0)
+                    continue
+                if resp.status_code >= 400:
+                    raise RuntimeError(f"Binance API {resp.status_code}: {resp.text}")
+                return resp.json()
+        if last_exc is not None:
+            raise RuntimeError(
+                f"Binance bağlantı hatası (proxy={self.proxy_url or 'YOK'}): {last_exc}"
+            )
         raise RuntimeError("Binance API: timestamp sync retry failed")
 
     def _is_um_futures(self) -> bool:

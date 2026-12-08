@@ -235,26 +235,48 @@ def _start_position_monitor(
                         ht.set_paused(is_paused)
                 now = time.time()
                 if now - last_sync >= 15.0:
+                    # last_sync'i önce güncelle: bir senkron hatası pozisyon yönetimini atlatmasın.
+                    last_sync = now
                     for t in traders:
-                        synced = t.sync_live_positions()
+                        try:
+                            synced = t.sync_live_positions()
+                        except Exception as exc:
+                            print(
+                                f"[{datetime.now().strftime('%H:%M:%S')}] "
+                                f"[{t.wallet_name} (SANAL)] Pozisyon senkron hatası: {exc}"
+                            )
+                            continue
                         if synced:
                             print(
                                 f"[{datetime.now().strftime('%H:%M:%S')}] "
                                 f"[{t.wallet_name} (SANAL)] Açık pozisyon: {list(synced.keys())}"
                             )
                     for ht in hidden:
-                        synced_h = ht.sync_live_positions()
+                        try:
+                            synced_h = ht.sync_live_positions()
+                        except Exception as exc:
+                            print(
+                                f"[{datetime.now().strftime('%H:%M:%S')}] "
+                                f"[GERÇEK (Binance)] Pozisyon senkron hatası: {exc}"
+                            )
+                            continue
                         if synced_h:
                             print(
                                 f"[{datetime.now().strftime('%H:%M:%S')}] "
                                 f"[GERÇEK (Binance)] Açık pozisyon: {list(synced_h.keys())}"
                             )
-                    last_sync = now
                 if not dry_run:
                     any_closed = False
                     for t in traders:
                         if t.has_open_positions() or t.has_pending_close_events():
-                            closed_events = t.manage_open_positions()
+                            try:
+                                closed_events = t.manage_open_positions()
+                            except Exception as exc:
+                                print(
+                                    f"[{datetime.now().strftime('%H:%M:%S')}] "
+                                    f"[{t.wallet_name}] Pozisyon yönetim hatası: {exc}"
+                                )
+                                continue
                             for ev in closed_events:
                                 any_closed = True
                                 print(
@@ -271,7 +293,14 @@ def _start_position_monitor(
                     # Silent real Binance management (NEVER sends anything to Telegram!)
                     for ht in hidden:
                         if ht.has_open_positions() or ht.has_pending_close_events():
-                            h_events = ht.manage_open_positions()
+                            try:
+                                h_events = ht.manage_open_positions()
+                            except Exception as exc:
+                                print(
+                                    f"[{datetime.now().strftime('%H:%M:%S')}] "
+                                    f"[SESSİZ GERÇEK] Pozisyon yönetim hatası: {exc}"
+                                )
+                                continue
                             for hev in h_events:
                                 print(
                                     f"[{datetime.now().strftime('%H:%M:%S')}] "
