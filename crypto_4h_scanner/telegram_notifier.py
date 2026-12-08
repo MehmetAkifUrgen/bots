@@ -453,30 +453,37 @@ class TelegramNotifier:
         any_ok = False
         last_err: Exception | None = None
         for cid in self.chat_ids:
+            payload = {
+                "chat_id": cid,
+                "text": text,
+                "parse_mode": "HTML",
+                "disable_web_page_preview": True,
+            }
             try:
-                resp = requests.post(
-                    url,
-                    json={
-                        "chat_id": cid,
-                        "text": text,
-                        "parse_mode": "HTML",
-                        "disable_web_page_preview": True,
-                    },
-                    timeout=self.timeout,
-                )
-                if resp.status_code == 400:
-                    resp = requests.post(
-                        url,
-                        json={
+                for attempt in range(3):
+                    resp = requests.post(url, json=payload, timeout=self.timeout)
+                    if resp.status_code == 400:
+                        payload = {
                             "chat_id": cid,
                             "text": text,
                             "disable_web_page_preview": True,
-                        },
-                        timeout=self.timeout,
-                    )
-                resp.raise_for_status()
-                if resp.json().get("ok"):
-                    any_ok = True
+                        }
+                        resp = requests.post(url, json=payload, timeout=self.timeout)
+                    if resp.status_code == 429 and attempt < 2:
+                        # Telegram hız limiti: retry_after kadar bekle ve tekrar dene
+                        retry_after = 3
+                        try:
+                            retry_after = int(
+                                resp.json().get("parameters", {}).get("retry_after", 3)
+                            )
+                        except Exception:
+                            pass
+                        time.sleep(min(max(retry_after, 1), 10))
+                        continue
+                    resp.raise_for_status()
+                    if resp.json().get("ok"):
+                        any_ok = True
+                    break
             except Exception as exc:
                 last_err = exc
         if not any_ok and last_err is not None:
@@ -1216,6 +1223,8 @@ class TelegramNotifier:
                     for r in sorted(results, key=lambda x: x.change_24h, reverse=True)[:short_top_gainers]
                     if r.change_24h > 0
                 }
+            pending_detail: list[tuple[str, str, str]] = []
+            pending_summary: list[tuple[str, str, str]] = []
             for res in results:
                 long_ev = res.evaluation
                 short_ev = res.long_evaluation or res.evaluation
@@ -1328,19 +1337,21 @@ class TelegramNotifier:
                 try:
                     if dry_run:
                         print(f"[DRY-RUN DUAL {tf_used.upper()} {side}] {res.symbol} @ {res.price}")
-                    elif use_short_15m_mode:
-                        self.send_text(
-                            format_short_15m_message(
+                        sent_alerts[alert_key] = int(time.time())
+                        stats["long" if side == "LONG" else "short"] += 1
+                        stats["orange"] += 1
+                    elif trade_exec is not None:
+                        # Emir AÇILDI -> detaylı mesaj (en fazla pozisyon sayısı kadar)
+                        if use_short_15m_mode:
+                            msg = format_short_15m_message(
                                 res,
                                 trade_exec=trade_exec,
                                 trade_note=trade_note,
                                 stop_loss_pct=trader.stop_loss_pct if trader else 1.5,
                                 top_n=short_top_gainers or 20,
                             )
-                        )
-                    else:
-                        self.send_text(
-                            format_dual_4h_message(
+                        else:
+                            msg = format_dual_4h_message(
                                 res,
                                 side=side,
                                 trade_exec=trade_exec,
@@ -1354,12 +1365,52 @@ class TelegramNotifier:
                                 long_window_min=eff_long_min,
                                 short_window_min=eff_short_min,
                             )
+                        pending_detail.append((alert_key, side, msg))
+                    else:
+                        # Emir açılamadı -> tek bir ÖZET mesajında topla (429 taşmasını önler)
+                        note_txt = f" — {html.escape(trade_note)}" if trade_note else ""
+                        pending_summary.append(
+                            (
+                                alert_key,
+                                side,
+                                f"• <b>{res.symbol}</b> {side} @ <code>{fmt_price(res.price)}</code>{note_txt}",
+                            )
                         )
+                except Exception as exc:
+                    stats["errors"].append(f"4H DUAL {res.symbol} {side}: {exc}")
+
+            # --- Toplu gönderim: detaylar tek tek, emir açılamayanlar tek ÖZET mesajında ---
+            for alert_key, side, msg in pending_detail:
+                try:
+                    self.send_text(msg)
                     sent_alerts[alert_key] = int(time.time())
                     stats["long" if side == "LONG" else "short"] += 1
                     stats["orange"] += 1
                 except Exception as exc:
-                    stats["errors"].append(f"4H DUAL {res.symbol} {side}: {exc}")
+                    stats["errors"].append(f"4H DUAL DETAY {side}: {exc}")
+            if pending_summary:
+                chunks: list[str] = []
+                cur = f"📊 <b>4H SİNYAL ÖZETİ</b> ({len(pending_summary)} sinyal, emir açılamadı)\n"
+                for _, _, line in pending_summary:
+                    if len(cur) + len(line) + 1 > 3500:
+                        chunks.append(cur)
+                        cur = "📊 <b>4H SİNYAL ÖZETİ (devam)</b>\n"
+                    cur += line + "\n"
+                if cur.strip():
+                    chunks.append(cur)
+                ok_all = True
+                for chunk in chunks:
+                    try:
+                        self.send_text(chunk)
+                    except Exception as exc:
+                        ok_all = False
+                        stats["errors"].append(f"4H DUAL ÖZET: {exc}")
+                if ok_all:
+                    now_ts = int(time.time())
+                    for alert_key, side, _ in pending_summary:
+                        sent_alerts[alert_key] = now_ts
+                        stats["long" if side == "LONG" else "short"] += 1
+                        stats["orange"] += 1
 
             if not dry_run:
                 self._save_state()
