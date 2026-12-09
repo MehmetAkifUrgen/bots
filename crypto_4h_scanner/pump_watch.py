@@ -1,19 +1,24 @@
-"""Pump-Watch: Büyük hareket öncesi öncü (leading) sinyalleri tarayan BAĞIMSIZ modül.
+"""Pump-Watch (ERKEN mod): henüz hareket etmemiş, "pusuya yatmış" coinleri tarayan BAĞIMSIZ modül.
 
 Bu modül mevcut oto-trade sistemine DOKUNMAZ; hiçbir emir açmaz/kapatmaz.
-Yalnızca "top gainer" adayı olabilecek coinleri kompozit bir skorla sıralayıp
-Telegram'a izleme listesi olarak bildirir (bilgilendirme amaçlı).
+Yalnızca BÜYÜK HAREKETTEN ÖNCE sinyal verebilecek adayları sıralayıp Telegram'a
+izleme listesi olarak bildirir (bilgilendirme amaçlı).
 
-Kompozit skor (0-100) bileşenleri ve ağırlıkları:
-  1) Volatilite sıkışması (Bollinger Band Width yüzdelik dilimi)  -> %30
-  2) Hacim anomalisi (RVOL - göreli hacim)                        -> %25
-  3) Open Interest değişimi (türev: yeni para girişi)             -> %20
-  4) BTC'ye göre göreli güç (relative strength)                   -> %15
-  5) Funding oranı (aşırı negatif = short-squeeze yakıtı)         -> %10
+ÖNEMLİ (erken mod mantığı):
+  - Zaten uçmuş coinler CEZALANDIRILIR (son 24s değişim yüksekse skor sert düşer).
+  - Kırılım/momentum bonusu YOKTUR (kırılım = hareket başladı = geç kalındı).
+  - Amaç: dar bantta sıkışmış + OI sessizce artıyor + hacim yavaşça artıyor ama
+    fiyat HÂLÂ YATAY olan "coiled spring" (pusu) adaylarını bulmak.
 
-UYARI: Bu sinyallerin isabet oranı düşüktür; kesin bir "pompa önceden bilme"
-yöntemi yoktur. Çoğu sıkışma büyük harekete dönüşmez. Bu yüzden sadece izleme
-listesi olarak kullanılır, otomatik işlem açmaz.
+Kompozit skor (0-100) bileşenleri:
+  1) Volatilite sıkışması (Bollinger Band Width yüzdelik dilimi)   -> %30
+  2) Hacim birikimi (son 6 bar hacmi / önceki 20 bar ortalaması)   -> %25
+  3) Open Interest artışı (türev: yeni para girişi)                -> %20
+  4) Yataylık (son 24 saatte ne kadar az hareket etti)             -> %15
+  5) Funding oranı (aşırı negatif = short-squeeze yakıtı)          -> %10
+
+UYARI: "Patlamadan önce" tespit doğası gereği zordur ve isabet oranı düşüktür;
+çoğu sıkışma büyük harekete dönüşmez. Kesin bir "pompa önceden bilme" yoktur.
 """
 
 from __future__ import annotations
@@ -62,16 +67,19 @@ def _bb_squeeze_score(df: "pd.DataFrame", period: int = 20, lookback: int = 100)
     return _clamp((1.0 - pct) * 100.0, 0.0, 100.0)
 
 
-def _rvol(df: "pd.DataFrame", period: int = 20) -> float:
-    """Son bar hacmi / son 20 bar ortalama hacmi."""
+def _vol_accumulation(df: "pd.DataFrame", recent: int = 6, base_win: int = 20) -> tuple[float, float]:
+    """(hacim_orani, son_bar_orani): yakın hacim taban hacme göre ne kadar arttı + son bar patladı mı."""
     vol = df["volume"]
-    if len(vol) < period + 1:
-        return 0.0
-    avg = float(vol.iloc[-(period + 1):-1].mean())
-    last = float(vol.iloc[-1])
-    if avg <= 0:
-        return 0.0
-    return last / avg
+    need = recent + base_win + 1
+    if len(vol) < need:
+        return 0.0, 0.0
+    recent_vol = float(vol.iloc[-recent:].mean())
+    base_vol = float(vol.iloc[-(recent + base_win):-recent].mean())
+    last_vol = float(vol.iloc[-1])
+    avg20 = float(vol.iloc[-21:-1].mean())
+    ratio = recent_vol / base_vol if base_vol > 0 else 0.0
+    last_ratio = last_vol / avg20 if avg20 > 0 else 0.0
+    return ratio, last_ratio
 
 
 def _oi_change_pct(hist: list) -> float:
@@ -86,18 +94,6 @@ def _oi_change_pct(hist: list) -> float:
     if first <= 0:
         return 0.0
     return (last - first) / first * 100.0
-
-
-def _rs_pct(df: "pd.DataFrame", btc_df: "pd.DataFrame", bars: int = 6) -> float:
-    """Coin getirisi - BTC getirisi (yüzde puan)."""
-    if len(df) < bars + 1 or btc_df is None or len(btc_df) < bars + 1:
-        return 0.0
-    try:
-        r_coin = float(df["close"].iloc[-1]) / float(df["close"].iloc[-1 - bars]) - 1.0
-        r_btc = float(btc_df["close"].iloc[-1]) / float(btc_df["close"].iloc[-1 - bars]) - 1.0
-    except Exception:
-        return 0.0
-    return (r_coin - r_btc) * 100.0
 
 
 def _fetch_oi_hist(scanner: Binance4hScanner, symbol: str, period: str = "1h", limit: int = 24) -> list:
@@ -149,7 +145,6 @@ def _funding_score(rate: float) -> float:
 def _analyze_symbol(
     scanner: Binance4hScanner,
     symbol: str,
-    btc_df: "pd.DataFrame",
     funding_map: dict[str, float],
 ) -> dict | None:
     try:
@@ -162,56 +157,84 @@ def _analyze_symbol(
     df = df.iloc[:-1].reset_index(drop=True)
 
     close = df["close"]
+    high = df["high"]
+    low = df["low"]
+
     ema200 = _ema(close, 200)
     trend_ok = float(close.iloc[-1]) >= float(ema200.iloc[-1])
 
+    # Son 24 saatlik değişim (henüz hareket etmiş mi?)
+    chg24 = 0.0
+    if len(close) >= 25:
+        try:
+            chg24 = (float(close.iloc[-1]) / float(close.iloc[-25]) - 1.0) * 100.0
+        except Exception:
+            chg24 = 0.0
+
+    # Sıkışma
     bb = _bb_squeeze_score(df)
-    rvol = _rvol(df)
-    rvol_score = _clamp((rvol - 1.0) / 3.0 * 100.0, 0.0, 100.0)
 
+    # 20 barlık aralık içindeki konum (0 = dip, 1 = zirve). Kırıldıysa >1.
+    high20 = float(high.iloc[-21:-1].max()) if len(df) >= 21 else float(close.iloc[-1])
+    low20 = float(low.iloc[-21:-1].min()) if len(df) >= 21 else float(close.iloc[-1])
+    span = (high20 - low20)
+    range_pos = (float(close.iloc[-1]) - low20) / span if span > 0 else 0.5
+    broke_out = float(close.iloc[-1]) >= high20
+
+    # Hacim birikimi (henüz patlamamış olması tercih edilir)
+    vol_ratio, last_vol_ratio = _vol_accumulation(df)
+    vol_score = _clamp((vol_ratio - 1.0) / 1.5 * 100.0, 0.0, 100.0)
+
+    # Open Interest artışı
     oi_chg = _oi_change_pct(_fetch_oi_hist(scanner, symbol))
-    oi_score = _clamp(oi_chg / 25.0 * 100.0, 0.0, 100.0)
+    oi_score = _clamp(oi_chg / 20.0 * 100.0, 0.0, 100.0)
 
-    rs = _rs_pct(df, btc_df)
-    rs_score = _clamp(50.0 + rs * 2.5, 0.0, 100.0)
+    # Yataylık: son 24s ne kadar az oynadıysa o kadar iyi (henüz uçmamış)
+    flat_score = _clamp((18.0 - abs(chg24)) / 18.0 * 100.0, 0.0, 100.0)
 
+    # Funding
     rate = float(funding_map.get(symbol, 0.0))
     fscore = _funding_score(rate)
 
     score = (
         0.30 * bb
-        + 0.25 * rvol_score
+        + 0.25 * vol_score
         + 0.20 * oi_score
-        + 0.15 * rs_score
+        + 0.15 * flat_score
         + 0.10 * fscore
     )
 
-    # İdeal "pompa öncesi" kombinasyonu ödüllendir: sıkışma + hacim + OI + göreli güç.
-    if bb >= 70 and rvol >= 1.5:
+    # İdeal "pusu" kombinasyonu: sıkışma + OI artıyor + hacim artıyor + fiyat yatay
+    if bb >= 70 and oi_chg >= 8.0 and vol_ratio >= 1.2 and abs(chg24) <= 8.0:
         score += 10.0
-    if oi_chg >= 10.0 and rs >= 2.0:
-        score += 6.0
 
-    breakout = False
-    if len(df) >= 21:
-        prev_high = float(df["high"].iloc[-21:-1].max())
-        if float(close.iloc[-1]) >= prev_high and rvol >= 2.0:
-            breakout = True
-            score += 8.0
-
+    # --- ERKEN MOD CEZALARI: zaten hareket etmiş / kırılmış olanları ele ---
+    if broke_out:
+        score *= 0.5  # zirveyi kırdıysa hareket başlamış
+    if range_pos > 0.95:
+        score *= 0.8
+    if chg24 > 15.0:
+        score *= 0.6
+    if chg24 > 25.0:
+        score *= 0.5
+    if chg24 > 40.0:
+        score = min(score, 20.0)
+    if last_vol_ratio >= 3.0:
+        score *= 0.7  # son bar hacmi patladıysa hareket başlamış olabilir
     if not trend_ok:
-        score *= 0.7  # düşüş trendindeki coinleri geri plana at
+        score *= 0.7  # düşüş trendi
 
     return {
         "symbol": symbol,
         "score": round(_clamp(score, 0.0, 100.0), 1),
         "bb": round(bb, 0),
-        "rvol": round(rvol, 2),
+        "vol_ratio": round(vol_ratio, 2),
         "oi_chg": round(oi_chg, 1),
-        "rs": round(rs, 1),
+        "chg24": round(chg24, 1),
+        "range_pos": round(range_pos, 2),
         "funding_pct": round(rate * 100.0, 4),
         "trend_ok": trend_ok,
-        "breakout": breakout,
+        "broke_out": broke_out,
     }
 
 
@@ -224,7 +247,7 @@ def run_pump_watch(
     cooldown_hours: float = 8.0,
     max_rows: int = 10,
 ) -> list[dict]:
-    """Mid-cap evrendeki coinleri tarar, kompozit skora göre sıralı aday listesi döndürür."""
+    """Mid-cap evrendeki coinleri tarar, "pusu" skoruna göre sıralı aday listesi döndürür."""
     coins = scanner.get_active_usdt_symbols(min_volume_usdt=min_volume_usdt, limit=0)
     coins = [c for c in coins if c["symbol"] not in _SKIP_SYMBOLS]
     # En büyük majörleri atla (BTC/ETH/SOL nadiren %50 hareket eder), mid-cap'lere odaklan.
@@ -232,17 +255,13 @@ def run_pump_watch(
     if not coins:
         return []
 
-    try:
-        btc_df = scanner.fetch_klines("BTCUSDT", "1h", 220)
-    except Exception:
-        btc_df = None
     funding_map = _fetch_funding_map(scanner)
 
     rows: list[dict] = []
     workers = max(2, min(scanner.max_workers * 2, 8))
     with ThreadPoolExecutor(max_workers=workers) as pool:
         futs = {
-            pool.submit(_analyze_symbol, scanner, c["symbol"], btc_df, funding_map): c["symbol"]
+            pool.submit(_analyze_symbol, scanner, c["symbol"], funding_map): c["symbol"]
             for c in coins
         }
         for fut in as_completed(futs):
@@ -275,26 +294,29 @@ def _tr_now() -> str:
 
 def format_pump_watch_message(rows: list[dict]) -> str:
     lines = [
-        "🚀 <b>PUMP-WATCH</b> — Büyük hareket ön-sinyali (izleme listesi)",
+        "🧭 <b>PUMP-WATCH (ERKEN)</b> — Henüz hareket etmemiş 'pusu' adayları",
         f"🕐 {_tr_now()} · oto-işlem YOK, sadece bilgilendirme",
         "",
     ]
     for i, r in enumerate(rows, 1):
         tags: list[str] = []
-        if r["breakout"]:
-            tags.append("KIRILIM")
-        if r["trend_ok"]:
-            tags.append("trend üstü")
-        else:
-            tags.append("trend altı")
+        if r["bb"] >= 70:
+            tags.append("sıkışma")
+        if r["oi_chg"] >= 8:
+            tags.append("OI artıyor")
+        if r["vol_ratio"] >= 1.2:
+            tags.append("hacim artıyor")
+        if abs(r["chg24"]) <= 6:
+            tags.append("yatay")
+        tags.append("trend üstü" if r["trend_ok"] else "trend altı")
         if r["funding_pct"] < -0.01:
             tags.append("short-squeeze")
-        line1 = f"{i}) 🔥 <b>{r['symbol']}</b> — Skor {r['score']:.0f}"
+        line1 = f"{i}) 🧭 <b>{r['symbol']}</b> — Skor {r['score']:.0f}"
         line2 = (
-            f"   Sıkışma%{r['bb']:.0f} · RVOL {r['rvol']:.1f}x · "
-            f"OI {r['oi_chg']:+.1f}% · RS {r['rs']:+.1f}% · Fund {r['funding_pct']:+.3f}%"
+            f"   Sıkışma%{r['bb']:.0f} · hacim {r['vol_ratio']:.1f}x · "
+            f"OI {r['oi_chg']:+.1f}% · 24s {r['chg24']:+.1f}% · Fund {r['funding_pct']:+.3f}%"
         )
         line3 = "   " + " · ".join(tags)
         lines.extend([line1, line2, line3, ""])
-    lines.append("<i>Not: İsabet garantisi yok. En güçlü: sıkışma + hacim patlaması + OI artışı.</i>")
+    lines.append("<i>Not: 'Erken' mod — zaten uçmuş coinler cezalandırılır. İsabet garantisi yok.</i>")
     return "\n".join(lines)
