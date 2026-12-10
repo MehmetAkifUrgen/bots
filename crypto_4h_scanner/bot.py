@@ -647,7 +647,7 @@ def main() -> None:
 
     long_window_min = int(os.getenv("LONG_ENTRY_WINDOW_MINUTES", "0"))
     short_window_min = int(os.getenv("SHORT_ENTRY_WINDOW_MINUTES", "15"))
-    long_min_wr = float(os.getenv("LONG_MIN_WIN_RATE", "78.0"))
+    long_min_wr = float(os.getenv("LONG_MIN_WIN_RATE", "70.0"))
     long_min_profit = float(os.getenv("LONG_MIN_PROFIT_PCT", "150.0"))
     effective_poll = min(args.poll_seconds, 60)
 
