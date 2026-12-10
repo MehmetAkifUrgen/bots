@@ -1198,7 +1198,9 @@ def evaluate_futures_v3_system(
         exit_price: float | None = None
         exit_pct: float | None = None
 
-        if not in_pos and is_confirmed and all5:
+        # Giriş tetiği: 3/5 (yeşil = ilk üç şart) VEYA doğrudan 5/5 (turuncu).
+        # all5 ⊂ first3 olduğu için first3 tek başına ikisini birlikte kapsar.
+        if not in_pos and is_confirmed and first3:
             orange_fired = True
             in_pos = True
             early_be_hit = False

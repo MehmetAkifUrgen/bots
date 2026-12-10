@@ -647,7 +647,7 @@ def main() -> None:
 
     long_window_min = int(os.getenv("LONG_ENTRY_WINDOW_MINUTES", "0"))
     short_window_min = int(os.getenv("SHORT_ENTRY_WINDOW_MINUTES", "15"))
-    long_min_wr = float(os.getenv("LONG_MIN_WIN_RATE", "80.0"))
+    long_min_wr = float(os.getenv("LONG_MIN_WIN_RATE", "78.0"))
     long_min_profit = float(os.getenv("LONG_MIN_PROFIT_PCT", "150.0"))
     effective_poll = min(args.poll_seconds, 60)
 
@@ -667,7 +667,7 @@ def main() -> None:
     print(
         f"[{datetime.now().strftime('%H:%M:%S')}] {tf_badge_tr} ({scan_interval.upper()}) LONG Botu başlatıldı | "
         f"Piyasa={args.market.upper()} | OtoAlım={trade_mode_str} | "
-        f"LONG={tf_badge_tr} v3.15 Erken (WR>=%{long_min_wr:g}, Getiri>=%{long_min_profit:g}, Kapanan Bar) | "
+        f"LONG={tf_badge_tr} v3.15 Erken 3/5+ (WR>=%{long_min_wr:g}, Getiri>=%{long_min_profit:g}, Kapanan Bar) | "
         f"SHORT={'AÇIK' if enable_short else 'KAPALI'} | Periyot={effective_poll}sn"
     )
 
