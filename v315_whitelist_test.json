@@ -1,0 +1,1276 @@
+{
+  "generated_at": "2026-12-10T11:34:58.950543+00:00",
+  "timeframe": "4h",
+  "days": 500,
+  "basis": "realistic",
+  "cost_pct": 0.2,
+  "criteria": {
+    "min_trades": 10,
+    "min_wr": 80.0,
+    "min_net_return_pct": 100.0,
+    "min_pf": 0.0
+  },
+  "symbols": [],
+  "symbols_realistic": [],
+  "symbols_optimistic": [
+    "VVVUSDT",
+    "ZECUSDT",
+    "FIGHTUSDT",
+    "FILUSDT",
+    "PORTALUSDT",
+    "SKYAIUSDT",
+    "DOGEUSDT",
+    "WLDUSDT",
+    "CKBUSDT",
+    "1000PEPEUSDT",
+    "DOTUSDT",
+    "FETUSDT",
+    "INJUSDT",
+    "ZROUSDT",
+    "EDENUSDT",
+    "PIEVERSEUSDT",
+    "ARBUSDT",
+    "INITUSDT",
+    "SUIUSDT",
+    "STRKUSDT",
+    "ZETAUSDT",
+    "ETHUSDT",
+    "TAOUSDT",
+    "XLMUSDT",
+    "AVAXUSDT",
+    "TRUSTUSDT",
+    "UNIUSDT",
+    "AAVEUSDT",
+    "ENAUSDT",
+    "IOTXUSDT",
+    "LINKUSDT",
+    "XRPUSDT",
+    "KATUSDT",
+    "PUMPUSDT",
+    "TRUMPUSDT",
+    "APEUSDT",
+    "ALLOUSDT",
+    "ALGOUSDT",
+    "SOLUSDT",
+    "NEARUSDT",
+    "POWERUSDT",
+    "LTCUSDT",
+    "BNBUSDT",
+    "BCHUSDT",
+    "LITUSDT",
+    "BTWUSDT",
+    "EVAAUSDT",
+    "FFUSDT",
+    "HYPEUSDT",
+    "ONDOUSDT",
+    "BLESSUSDT",
+    "ADAUSDT",
+    "BTCUSDT",
+    "PONSUSDT",
+    "XMRUSDT",
+    "WLFIUSDT",
+    "RIVERUSDT"
+  ],
+  "all_results": [
+    {
+      "symbol": "VVVUSDT",
+      "opt": {
+        "trades": 636,
+        "wins": 551,
+        "wr": 86.6,
+        "pf": 5.44,
+        "net": 148899.8,
+        "avg": 234.119
+      },
+      "real": {
+        "trades": 535,
+        "wins": 304,
+        "wr": 56.8,
+        "pf": 1.85,
+        "net": 1084.4,
+        "avg": 2.027
+      },
+      "bars": 4081
+    },
+    {
+      "symbol": "ZECUSDT",
+      "opt": {
+        "trades": 744,
+        "wins": 632,
+        "wr": 84.9,
+        "pf": 4.41,
+        "net": 159071.4,
+        "avg": 213.806
+      },
+      "real": {
+        "trades": 633,
+        "wins": 391,
+        "wr": 61.8,
+        "pf": 1.83,
+        "net": 1058.7,
+        "avg": 1.673
+      },
+      "bars": 5000
+    },
+    {
+      "symbol": "FIGHTUSDT",
+      "opt": {
+        "trades": 305,
+        "wins": 275,
+        "wr": 90.2,
+        "pf": 10.97,
+        "net": 30031.6,
+        "avg": 98.464
+      },
+      "real": {
+        "trades": 250,
+        "wins": 148,
+        "wr": 59.2,
+        "pf": 2.41,
+        "net": 735.3,
+        "avg": 2.941
+      },
+      "bars": 1926
+    },
+    {
+      "symbol": "FILUSDT",
+      "opt": {
+        "trades": 764,
+        "wins": 645,
+        "wr": 84.4,
+        "pf": 2.91,
+        "net": 7692.7,
+        "avg": 10.069
+      },
+      "real": {
+        "trades": 622,
+        "wins": 442,
+        "wr": 71.1,
+        "pf": 1.94,
+        "net": 585.7,
+        "avg": 0.942
+      },
+      "bars": 5000
+    },
+    {
+      "symbol": "PORTALUSDT",
+      "opt": {
+        "trades": 791,
+        "wins": 681,
+        "wr": 86.1,
+        "pf": 5.13,
+        "net": 554730.2,
+        "avg": 701.302
+      },
+      "real": {
+        "trades": 664,
+        "wins": 399,
+        "wr": 60.1,
+        "pf": 1.64,
+        "net": 444.5,
+        "avg": 0.669
+      },
+      "bars": 5000
+    },
+    {
+      "symbol": "SKYAIUSDT",
+      "opt": {
+        "trades": 521,
+        "wins": 451,
+        "wr": 86.6,
+        "pf": 9.42,
+        "net": 6125310.5,
+        "avg": 11756.834
+      },
+      "real": {
+        "trades": 454,
+        "wins": 232,
+        "wr": 51.1,
+        "pf": 1.67,
+        "net": 423.6,
+        "avg": 0.933
+      },
+      "bars": 3457
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "opt": {
+        "trades": 716,
+        "wins": 590,
+        "wr": 82.4,
+        "pf": 2.11,
+        "net": 1443.4,
+        "avg": 2.016
+      },
+      "real": {
+        "trades": 572,
+        "wins": 418,
+        "wr": 73.1,
+        "pf": 1.96,
+        "net": 412.3,
+        "avg": 0.721
+      },
+      "bars": 5000
+    },
+    {
+      "symbol": "WLDUSDT",
+      "opt": {
+        "trades": 759,
+        "wins": 646,
+        "wr": 85.1,
+        "pf": 3.83,
+        "net": 49963.9,
+        "avg": 65.829
+      },
+      "real": {
+        "trades": 634,
+        "wins": 391,
+        "wr": 61.7,
+        "pf": 1.64,
+        "net": 365.8,
+        "avg": 0.577
+      },
+      "bars": 5000
+    },
+    {
+      "symbol": "CKBUSDT",
+      "opt": {
+        "trades": 779,
+        "wins": 646,
+        "wr": 82.9,
+        "pf": 2.99,
+        "net": 15184.4,
+        "avg": 19.492
+      },
+      "real": {
+        "trades": 635,
+        "wins": 426,
+        "wr": 67.1,
+        "pf": 1.74,
+        "net": 348.6,
+        "avg": 0.549
+      },
+      "bars": 5000
+    },
+    {
+      "symbol": "UMAUSDT",
+      "opt": {
+        "trades": 775,
+        "wins": 614,
+        "wr": 79.2,
+        "pf": 2.39,
+        "net": 6155.6,
+        "avg": 7.943
+      },
+      "real": {
+        "trades": 615,
+        "wins": 421,
+        "wr": 68.5,
+        "pf": 1.74,
+        "net": 302.8,
+        "avg": 0.492
+      },
+      "bars": 5000
+    },
+    {
+      "symbol": "1000PEPEUSDT",
+      "opt": {
+        "trades": 757,
+        "wins": 643,
+        "wr": 84.9,
+        "pf": 3.46,
+        "net": 23424.5,
+        "avg": 30.944
+      },
+      "real": {
+        "trades": 633,
+        "wins": 416,
+        "wr": 65.7,
+        "pf": 1.66,
+        "net": 297.2,
+        "avg": 0.47
+      },
+      "bars": 5000
+    },
+    {
+      "symbol": "DOTUSDT",
+      "opt": {
+        "trades": 744,
+        "wins": 630,
+        "wr": 84.7,
+        "pf": 2.5,
+        "net": 2720.2,
+        "avg": 3.656
+      },
+      "real": {
+        "trades": 594,
+        "wins": 435,
+        "wr": 73.2,
+        "pf": 1.83,
+        "net": 276.4,
+        "avg": 0.465
+      },
+      "bars": 5000
+    },
+    {
+      "symbol": "FETUSDT",
+      "opt": {
+        "trades": 749,
+        "wins": 641,
+        "wr": 85.6,
+        "pf": 3.57,
+        "net": 21542.9,
+        "avg": 28.762
+      },
+      "real": {
+        "trades": 618,
+        "wins": 386,
+        "wr": 62.5,
+        "pf": 1.61,
+        "net": 268.0,
+        "avg": 0.434
+      },
+      "bars": 5000
+    },
+    {
+      "symbol": "INJUSDT",
+      "opt": {
+        "trades": 805,
+        "wins": 682,
+        "wr": 84.7,
+        "pf": 3.04,
+        "net": 13162.9,
+        "avg": 16.351
+      },
+      "real": {
+        "trades": 648,
+        "wins": 414,
+        "wr": 63.9,
+        "pf": 1.59,
+        "net": 242.6,
+        "avg": 0.374
+      },
+      "bars": 5000
+    },
+    {
+      "symbol": "ZROUSDT",
+      "opt": {
+        "trades": 822,
+        "wins": 713,
+        "wr": 86.7,
+        "pf": 4.31,
+        "net": 111452.5,
+        "avg": 135.587
+      },
+      "real": {
+        "trades": 676,
+        "wins": 418,
+        "wr": 61.8,
+        "pf": 1.54,
+        "net": 233.5,
+        "avg": 0.345
+      },
+      "bars": 5000
+    },
+    {
+      "symbol": "EDENUSDT",
+      "opt": {
+        "trades": 415,
+        "wins": 350,
+        "wr": 84.3,
+        "pf": 5.98,
+        "net": 43149.4,
+        "avg": 103.974
+      },
+      "real": {
+        "trades": 345,
+        "wins": 175,
+        "wr": 50.7,
+        "pf": 1.66,
+        "net": 221.2,
+        "avg": 0.641
+      },
+      "bars": 2617
+    },
+    {
+      "symbol": "PIEVERSEUSDT",
+      "opt": {
+        "trades": 361,
+        "wins": 301,
+        "wr": 83.4,
+        "pf": 6.54,
+        "net": 52778.2,
+        "avg": 146.2
+      },
+      "real": {
+        "trades": 313,
+        "wins": 158,
+        "wr": 50.5,
+        "pf": 1.68,
+        "net": 217.7,
+        "avg": 0.696
+      },
+      "bars": 2347
+    },
+    {
+      "symbol": "ARBUSDT",
+      "opt": {
+        "trades": 787,
+        "wins": 668,
+        "wr": 84.9,
+        "pf": 2.98,
+        "net": 9641.8,
+        "avg": 12.251
+      },
+      "real": {
+        "trades": 642,
+        "wins": 442,
+        "wr": 68.8,
+        "pf": 1.66,
+        "net": 216.0,
+        "avg": 0.337
+      },
+      "bars": 5000
+    },
+    {
+      "symbol": "INITUSDT",
+      "opt": {
+        "trades": 591,
+        "wins": 505,
+        "wr": 85.4,
+        "pf": 5.38,
+        "net": 122942.5,
+        "avg": 208.024
+      },
+      "real": {
+        "trades": 494,
+        "wins": 286,
+        "wr": 57.9,
+        "pf": 1.6,
+        "net": 213.1,
+        "avg": 0.431
+      },
+      "bars": 3620
+    },
+    {
+      "symbol": "SUIUSDT",
+      "opt": {
+        "trades": 746,
+        "wins": 626,
+        "wr": 83.9,
+        "pf": 2.79,
+        "net": 6408.1,
+        "avg": 8.59
+      },
+      "real": {
+        "trades": 614,
+        "wins": 409,
+        "wr": 66.6,
+        "pf": 1.63,
+        "net": 210.3,
+        "avg": 0.342
+      },
+      "bars": 5000
+    },
+    {
+      "symbol": "STRKUSDT",
+      "opt": {
+        "trades": 761,
+        "wins": 653,
+        "wr": 85.8,
+        "pf": 3.97,
+        "net": 49269.8,
+        "avg": 64.744
+      },
+      "real": {
+        "trades": 633,
+        "wins": 403,
+        "wr": 63.7,
+        "pf": 1.57,
+        "net": 200.3,
+        "avg": 0.316
+      },
+      "bars": 5000
+    },
+    {
+      "symbol": "ZETAUSDT",
+      "opt": {
+        "trades": 785,
+        "wins": 656,
+        "wr": 83.6,
+        "pf": 3.56,
+        "net": 47842.2,
+        "avg": 60.945
+      },
+      "real": {
+        "trades": 634,
+        "wins": 413,
+        "wr": 65.1,
+        "pf": 1.59,
+        "net": 186.4,
+        "avg": 0.294
+      },
+      "bars": 5000
+    },
+    {
+      "symbol": "ETHUSDT",
+      "opt": {
+        "trades": 690,
+        "wins": 568,
+        "wr": 82.3,
+        "pf": 1.81,
+        "net": 586.4,
+        "avg": 0.85
+      },
+      "real": {
+        "trades": 554,
+        "wins": 430,
+        "wr": 77.6,
+        "pf": 1.89,
+        "net": 171.2,
+        "avg": 0.309
+      },
+      "bars": 5000
+    },
+    {
+      "symbol": "TAOUSDT",
+      "opt": {
+        "trades": 785,
+        "wins": 678,
+        "wr": 86.4,
+        "pf": 3.58,
+        "net": 22021.1,
+        "avg": 28.052
+      },
+      "real": {
+        "trades": 649,
+        "wins": 427,
+        "wr": 65.8,
+        "pf": 1.55,
+        "net": 164.0,
+        "avg": 0.253
+      },
+      "bars": 5000
+    },
+    {
+      "symbol": "XLMUSDT",
+      "opt": {
+        "trades": 730,
+        "wins": 611,
+        "wr": 83.7,
+        "pf": 2.43,
+        "net": 2648.0,
+        "avg": 3.627
+      },
+      "real": {
+        "trades": 588,
+        "wins": 407,
+        "wr": 69.2,
+        "pf": 1.64,
+        "net": 162.1,
+        "avg": 0.276
+      },
+      "bars": 5000
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "opt": {
+        "trades": 755,
+        "wins": 634,
+        "wr": 84.0,
+        "pf": 2.38,
+        "net": 2531.6,
+        "avg": 3.353
+      },
+      "real": {
+        "trades": 610,
+        "wins": 435,
+        "wr": 71.3,
+        "pf": 1.66,
+        "net": 157.7,
+        "avg": 0.258
+      },
+      "bars": 5000
+    },
+    {
+      "symbol": "TRUSTUSDT",
+      "opt": {
+        "trades": 373,
+        "wins": 315,
+        "wr": 84.5,
+        "pf": 5.06,
+        "net": 6338.7,
+        "avg": 16.994
+      },
+      "real": {
+        "trades": 308,
+        "wins": 196,
+        "wr": 63.6,
+        "pf": 1.78,
+        "net": 145.2,
+        "avg": 0.471
+      },
+      "bars": 2401
+    },
+    {
+      "symbol": "UNIUSDT",
+      "opt": {
+        "trades": 774,
+        "wins": 650,
+        "wr": 84.0,
+        "pf": 2.76,
+        "net": 6962.8,
+        "avg": 8.996
+      },
+      "real": {
+        "trades": 639,
+        "wins": 436,
+        "wr": 68.2,
+        "pf": 1.58,
+        "net": 136.5,
+        "avg": 0.214
+      },
+      "bars": 5000
+    },
+    {
+      "symbol": "AAVEUSDT",
+      "opt": {
+        "trades": 778,
+        "wins": 644,
+        "wr": 82.8,
+        "pf": 2.41,
+        "net": 3860.7,
+        "avg": 4.962
+      },
+      "real": {
+        "trades": 642,
+        "wins": 443,
+        "wr": 69.0,
+        "pf": 1.57,
+        "net": 129.3,
+        "avg": 0.201
+      },
+      "bars": 5000
+    },
+    {
+      "symbol": "ENAUSDT",
+      "opt": {
+        "trades": 795,
+        "wins": 668,
+        "wr": 84.0,
+        "pf": 3.88,
+        "net": 118885.7,
+        "avg": 149.542
+      },
+      "real": {
+        "trades": 666,
+        "wins": 378,
+        "wr": 56.8,
+        "pf": 1.41,
+        "net": 117.0,
+        "avg": 0.176
+      },
+      "bars": 5000
+    },
+    {
+      "symbol": "IOTXUSDT",
+      "opt": {
+        "trades": 779,
+        "wins": 639,
+        "wr": 82.0,
+        "pf": 2.49,
+        "net": 5660.3,
+        "avg": 7.266
+      },
+      "real": {
+        "trades": 633,
+        "wins": 424,
+        "wr": 67.0,
+        "pf": 1.52,
+        "net": 107.1,
+        "avg": 0.169
+      },
+      "bars": 5000
+    },
+    {
+      "symbol": "LINKUSDT",
+      "opt": {
+        "trades": 773,
+        "wins": 646,
+        "wr": 83.6,
+        "pf": 2.26,
+        "net": 2138.2,
+        "avg": 2.766
+      },
+      "real": {
+        "trades": 612,
+        "wins": 436,
+        "wr": 71.2,
+        "pf": 1.57,
+        "net": 91.6,
+        "avg": 0.15
+      },
+      "bars": 5000
+    },
+    {
+      "symbol": "XRPUSDT",
+      "opt": {
+        "trades": 682,
+        "wins": 555,
+        "wr": 81.4,
+        "pf": 1.93,
+        "net": 875.9,
+        "avg": 1.284
+      },
+      "real": {
+        "trades": 568,
+        "wins": 413,
+        "wr": 72.7,
+        "pf": 1.61,
+        "net": 90.1,
+        "avg": 0.159
+      },
+      "bars": 5000
+    },
+    {
+      "symbol": "KATUSDT",
+      "opt": {
+        "trades": 244,
+        "wins": 205,
+        "wr": 84.0,
+        "pf": 3.98,
+        "net": 821.3,
+        "avg": 3.366
+      },
+      "real": {
+        "trades": 207,
+        "wins": 125,
+        "wr": 60.4,
+        "pf": 1.71,
+        "net": 82.4,
+        "avg": 0.398
+      },
+      "bars": 1700
+    },
+    {
+      "symbol": "PAXGUSDT",
+      "opt": {
+        "trades": 310,
+        "wins": 257,
+        "wr": 82.9,
+        "pf": 1.46,
+        "net": 60.2,
+        "avg": 0.194
+      },
+      "real": {
+        "trades": 245,
+        "wins": 205,
+        "wr": 83.7,
+        "pf": 2.32,
+        "net": 72.3,
+        "avg": 0.295
+      },
+      "bars": 3739
+    },
+    {
+      "symbol": "PUMPUSDT",
+      "opt": {
+        "trades": 512,
+        "wins": 439,
+        "wr": 85.7,
+        "pf": 4.7,
+        "net": 19091.2,
+        "avg": 37.288
+      },
+      "real": {
+        "trades": 436,
+        "wins": 242,
+        "wr": 55.5,
+        "pf": 1.41,
+        "net": 70.8,
+        "avg": 0.162
+      },
+      "bars": 3110
+    },
+    {
+      "symbol": "TRUMPUSDT",
+      "opt": {
+        "trades": 561,
+        "wins": 455,
+        "wr": 81.1,
+        "pf": 2.76,
+        "net": 3444.6,
+        "avg": 6.14
+      },
+      "real": {
+        "trades": 467,
+        "wins": 311,
+        "wr": 66.6,
+        "pf": 1.51,
+        "net": 64.2,
+        "avg": 0.137
+      },
+      "bars": 4146
+    },
+    {
+      "symbol": "APEUSDT",
+      "opt": {
+        "trades": 792,
+        "wins": 657,
+        "wr": 83.0,
+        "pf": 2.71,
+        "net": 7535.0,
+        "avg": 9.514
+      },
+      "real": {
+        "trades": 640,
+        "wins": 415,
+        "wr": 64.8,
+        "pf": 1.43,
+        "net": 59.9,
+        "avg": 0.094
+      },
+      "bars": 5000
+    },
+    {
+      "symbol": "ALLOUSDT",
+      "opt": {
+        "trades": 356,
+        "wins": 302,
+        "wr": 84.8,
+        "pf": 6.69,
+        "net": 30137.8,
+        "avg": 84.657
+      },
+      "real": {
+        "trades": 315,
+        "wins": 148,
+        "wr": 47.0,
+        "pf": 1.45,
+        "net": 56.2,
+        "avg": 0.179
+      },
+      "bars": 2364
+    },
+    {
+      "symbol": "ALGOUSDT",
+      "opt": {
+        "trades": 762,
+        "wins": 620,
+        "wr": 81.4,
+        "pf": 2.48,
+        "net": 5640.8,
+        "avg": 7.403
+      },
+      "real": {
+        "trades": 628,
+        "wins": 412,
+        "wr": 65.6,
+        "pf": 1.43,
+        "net": 55.0,
+        "avg": 0.088
+      },
+      "bars": 5000
+    },
+    {
+      "symbol": "SOLUSDT",
+      "opt": {
+        "trades": 764,
+        "wins": 626,
+        "wr": 81.9,
+        "pf": 1.78,
+        "net": 701.6,
+        "avg": 0.918
+      },
+      "real": {
+        "trades": 607,
+        "wins": 437,
+        "wr": 72.0,
+        "pf": 1.49,
+        "net": 41.2,
+        "avg": 0.068
+      },
+      "bars": 5000
+    },
+    {
+      "symbol": "NEARUSDT",
+      "opt": {
+        "trades": 788,
+        "wins": 662,
+        "wr": 84.0,
+        "pf": 2.51,
+        "net": 4003.7,
+        "avg": 5.081
+      },
+      "real": {
+        "trades": 635,
+        "wins": 408,
+        "wr": 64.3,
+        "pf": 1.37,
+        "net": 27.4,
+        "avg": 0.043
+      },
+      "bars": 5000
+    },
+    {
+      "symbol": "POWERUSDT",
+      "opt": {
+        "trades": 337,
+        "wins": 298,
+        "wr": 88.4,
+        "pf": 9.02,
+        "net": 35141.9,
+        "avg": 104.279
+      },
+      "real": {
+        "trades": 295,
+        "wins": 143,
+        "wr": 48.5,
+        "pf": 1.32,
+        "net": 22.6,
+        "avg": 0.077
+      },
+      "bars": 2215
+    },
+    {
+      "symbol": "LTCUSDT",
+      "opt": {
+        "trades": 764,
+        "wins": 628,
+        "wr": 82.2,
+        "pf": 1.87,
+        "net": 885.0,
+        "avg": 1.158
+      },
+      "real": {
+        "trades": 614,
+        "wins": 444,
+        "wr": 72.3,
+        "pf": 1.44,
+        "net": 16.4,
+        "avg": 0.027
+      },
+      "bars": 5000
+    },
+    {
+      "symbol": "BNBUSDT",
+      "opt": {
+        "trades": 695,
+        "wins": 560,
+        "wr": 80.6,
+        "pf": 1.42,
+        "net": 193.0,
+        "avg": 0.278
+      },
+      "real": {
+        "trades": 559,
+        "wins": 434,
+        "wr": 77.6,
+        "pf": 1.51,
+        "net": 10.5,
+        "avg": 0.019
+      },
+      "bars": 5000
+    },
+    {
+      "symbol": "BCHUSDT",
+      "opt": {
+        "trades": 734,
+        "wins": 598,
+        "wr": 81.5,
+        "pf": 1.97,
+        "net": 1167.9,
+        "avg": 1.591
+      },
+      "real": {
+        "trades": 618,
+        "wins": 437,
+        "wr": 70.7,
+        "pf": 1.4,
+        "net": 8.0,
+        "avg": 0.013
+      },
+      "bars": 5000
+    },
+    {
+      "symbol": "LITUSDT",
+      "opt": {
+        "trades": 353,
+        "wins": 316,
+        "wr": 89.5,
+        "pf": 6.62,
+        "net": 5619.8,
+        "avg": 15.92
+      },
+      "real": {
+        "trades": 293,
+        "wins": 146,
+        "wr": 49.8,
+        "pf": 1.27,
+        "net": 5.8,
+        "avg": 0.02
+      },
+      "bars": 2111
+    },
+    {
+      "symbol": "BTWUSDT",
+      "opt": {
+        "trades": 188,
+        "wins": 180,
+        "wr": 95.7,
+        "pf": 49.16,
+        "net": 142635.5,
+        "avg": 758.7
+      },
+      "real": {
+        "trades": 173,
+        "wins": 47,
+        "wr": 27.2,
+        "pf": 1.25,
+        "net": 5.4,
+        "avg": 0.031
+      },
+      "bars": 1134
+    },
+    {
+      "symbol": "EVAAUSDT",
+      "opt": {
+        "trades": 378,
+        "wins": 324,
+        "wr": 85.7,
+        "pf": 11.31,
+        "net": 2650037.0,
+        "avg": 7010.68
+      },
+      "real": {
+        "trades": 336,
+        "wins": 138,
+        "wr": 41.1,
+        "pf": 1.26,
+        "net": 2.2,
+        "avg": 0.007
+      },
+      "bars": 2599
+    },
+    {
+      "symbol": "FFUSDT",
+      "opt": {
+        "trades": 376,
+        "wins": 306,
+        "wr": 81.4,
+        "pf": 3.1,
+        "net": 1604.8,
+        "avg": 4.268
+      },
+      "real": {
+        "trades": 307,
+        "wins": 192,
+        "wr": 62.5,
+        "pf": 1.29,
+        "net": -3.1,
+        "avg": -0.01
+      },
+      "bars": 2622
+    },
+    {
+      "symbol": "XAUTUSDT",
+      "opt": {
+        "trades": 123,
+        "wins": 95,
+        "wr": 77.2,
+        "pf": 1.02,
+        "net": 0.5,
+        "avg": 0.004
+      },
+      "real": {
+        "trades": 102,
+        "wins": 78,
+        "wr": 76.5,
+        "pf": 1.33,
+        "net": -5.6,
+        "avg": -0.055
+      },
+      "bars": 1554
+    },
+    {
+      "symbol": "HYPEUSDT",
+      "opt": {
+        "trades": 564,
+        "wins": 465,
+        "wr": 82.4,
+        "pf": 2.22,
+        "net": 939.6,
+        "avg": 1.666
+      },
+      "real": {
+        "trades": 461,
+        "wins": 297,
+        "wr": 64.4,
+        "pf": 1.3,
+        "net": -7.7,
+        "avg": -0.017
+      },
+      "bars": 3355
+    },
+    {
+      "symbol": "ONDOUSDT",
+      "opt": {
+        "trades": 804,
+        "wins": 677,
+        "wr": 84.2,
+        "pf": 2.8,
+        "net": 8522.0,
+        "avg": 10.6
+      },
+      "real": {
+        "trades": 658,
+        "wins": 426,
+        "wr": 64.7,
+        "pf": 1.29,
+        "net": -12.0,
+        "avg": -0.018
+      },
+      "bars": 5000
+    },
+    {
+      "symbol": "BLESSUSDT",
+      "opt": {
+        "trades": 408,
+        "wins": 362,
+        "wr": 88.7,
+        "pf": 16.04,
+        "net": 14590864.6,
+        "avg": 35761.923
+      },
+      "real": {
+        "trades": 365,
+        "wins": 139,
+        "wr": 38.1,
+        "pf": 1.2,
+        "net": -15.1,
+        "avg": -0.041
+      },
+      "bars": 2659
+    },
+    {
+      "symbol": "ADAUSDT",
+      "opt": {
+        "trades": 742,
+        "wins": 621,
+        "wr": 83.7,
+        "pf": 2.32,
+        "net": 2176.5,
+        "avg": 2.933
+      },
+      "real": {
+        "trades": 602,
+        "wins": 411,
+        "wr": 68.3,
+        "pf": 1.3,
+        "net": -15.3,
+        "avg": -0.025
+      },
+      "bars": 5000
+    },
+    {
+      "symbol": "BTCUSDT",
+      "opt": {
+        "trades": 637,
+        "wins": 516,
+        "wr": 81.0,
+        "pf": 1.37,
+        "net": 136.0,
+        "avg": 0.213
+      },
+      "real": {
+        "trades": 514,
+        "wins": 396,
+        "wr": 77.0,
+        "pf": 1.34,
+        "net": -23.7,
+        "avg": -0.046
+      },
+      "bars": 5000
+    },
+    {
+      "symbol": "PONSUSDT",
+      "opt": {
+        "trades": 85,
+        "wins": 76,
+        "wr": 89.4,
+        "pf": 9.38,
+        "net": 332.0,
+        "avg": 3.906
+      },
+      "real": {
+        "trades": 78,
+        "wins": 26,
+        "wr": 33.3,
+        "pf": 0.81,
+        "net": -31.6,
+        "avg": -0.405
+      },
+      "bars": 572
+    },
+    {
+      "symbol": "XMRUSDT",
+      "opt": {
+        "trades": 823,
+        "wins": 669,
+        "wr": 81.3,
+        "pf": 1.86,
+        "net": 1202.1,
+        "avg": 1.461
+      },
+      "real": {
+        "trades": 667,
+        "wins": 460,
+        "wr": 69.0,
+        "pf": 1.26,
+        "net": -34.1,
+        "avg": -0.051
+      },
+      "bars": 5000
+    },
+    {
+      "symbol": "WLFIUSDT",
+      "opt": {
+        "trades": 399,
+        "wins": 329,
+        "wr": 82.5,
+        "pf": 2.74,
+        "net": 932.0,
+        "avg": 2.336
+      },
+      "real": {
+        "trades": 342,
+        "wins": 220,
+        "wr": 64.3,
+        "pf": 1.11,
+        "net": -38.6,
+        "avg": -0.113
+      },
+      "bars": 2845
+    },
+    {
+      "symbol": "RIVERUSDT",
+      "opt": {
+        "trades": 357,
+        "wins": 314,
+        "wr": 88.0,
+        "pf": 11.84,
+        "net": 687526.7,
+        "avg": 1925.845
+      },
+      "real": {
+        "trades": 317,
+        "wins": 128,
+        "wr": 40.4,
+        "pf": 1.09,
+        "net": -42.4,
+        "avg": -0.134
+      },
+      "bars": 2514
+    }
+  ]
+}

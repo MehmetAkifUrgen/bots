@@ -1,0 +1,17 @@
+{
+  "open_positions": {},
+  "consecutive_stops": 0,
+  "cooldown_until": 0,
+  "symbol_cooldowns": {},
+  "paused": false,
+  "paper_balance": 100.0,
+  "paper_initial_balance": 100.0,
+  "paper_total_trades": 0,
+  "paper_win_trades": 0,
+  "paper_total_fees": 0.0,
+  "paper_realized_pnl": 0.0,
+  "closed_history": [],
+  "opened_signals": {},
+  "symbol_stop_until": {},
+  "reset_epoch": 1796030255000
+}

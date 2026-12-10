@@ -1,0 +1,386 @@
+//@version=5
+indicator("Günlük Sistem v6 (ATR + %2-%3 TP + Gerçekçi Simülasyon)", overlay=true, max_labels_count=500)
+
+// ==========================================
+// 1. GİRDİLER
+// ==========================================
+grp1 = "1. Stoch RSI (3, 3, 14, 14)"
+smoothK     = input.int(3, "K", minval=1, group=grp1)
+smoothD     = input.int(3, "D", minval=1, group=grp1)
+lengthRSI   = input.int(14, "RSI Uzunluğu", minval=1, group=grp1)
+lengthStoch = input.int(14, "Stoch Uzunluğu", minval=1, group=grp1)
+
+grp2 = "2. RSI (14)"
+rsiLen   = input.int(14, "RSI Uzunluğu", minval=1, group=grp2)
+rsiMaLen = input.int(14, "RSI MA Uzunluğu", minval=1, group=grp2)
+
+grp3 = "3. Fisher Transform (9)"
+fisherLen = input.int(9, "Fisher Uzunluğu", minval=1, group=grp3)
+
+grp4 = "4. WaveTrend (WT_CROSS_LB 10, 21)"
+n1 = input.int(10, "Channel Length", minval=1, group=grp4)
+n2 = input.int(21, "Average Length", minval=1, group=grp4)
+
+grp5 = "5. Stoch MI (10, 3, 3) + EMA 9"
+smiLenK    = input.int(10, "SMI %K Uzunluğu", minval=1, group=grp5)
+smiLenD    = input.int(3, "SMI %D Uzunluğu", minval=1, group=grp5)
+smiLenEMA  = input.int(3, "SMI Yumuşatma", minval=1, group=grp5)
+smiEma9Len = input.int(9, "SMI Siyah EMA", minval=1, group=grp5)
+
+grp6 = "6. Pivot, %2-%3 Kâr Al Bandı & Kâr Kilidi"
+pivotLen        = input.int(7, "Pivot Sağ/Sol Bar Sayısı", minval=3, group=grp6)
+minTpPct        = input.float(2.0, "Minimum Kâr Al Hedefi (%)", minval=0.5, step=0.1, group=grp6)
+maxTpPct        = input.float(3.0, "Maksimum Kâr Al Hedefi (%)", minval=0.5, step=0.1, group=grp6)
+beTriggerPct    = input.float(1.3, "Başabaş Kâr Kilidi Tetik (%)", minval=0.3, step=0.1, group=grp6)
+beLockBufferPct = input.float(0.3, "Kilit Tamponu (giriş üstü %)", minval=0.0, step=0.05, group=grp6)
+
+grp7 = "7. ATR + Destek Hibrit Stop-Loss"
+useAtrStop = input.bool(true, "ATR Stop Kullan", group=grp7)
+atrLen     = input.int(14, "ATR Uzunluğu", minval=1, group=grp7)
+atrMult    = input.float(2.5, "ATR Çarpanı", minval=0.5, step=0.1, group=grp7)
+
+grp8 = "8. Gerçekçilik (Onay / Kayma / Komisyon)"
+confirmOnClose = input.bool(true, "Sadece Kapanış Onaylı Barda İşlem (Repaint Yok)", group=grp8)
+slippagePct    = input.float(0.05, "Kayma - Slipaj (%)", minval=0.0, step=0.01, group=grp8)
+commissionPct  = input.float(0.10, "Komisyon - gidiş/dönüş (%)", minval=0.0, step=0.01, group=grp8)
+
+// ==========================================
+// 2. İNDİKATÖR HESAPLAMALARI
+// ==========================================
+
+// --- 1. Stoch RSI ---
+rsi1 = ta.rsi(close, lengthRSI)
+k    = ta.sma(ta.stoch(rsi1, rsi1, rsi1, lengthStoch), smoothK)
+d    = ta.sma(k, smoothD)
+cond1_buy = k > d
+
+// --- 2. RSI + MA ---
+rsiMain = ta.rsi(close, rsiLen)
+rsiMA   = ta.sma(rsiMain, rsiMaLen)
+cond2_buy = rsiMain > rsiMA
+
+// --- 3. Fisher Transform ---
+high_ = ta.highest(hl2, fisherLen)
+low_  = ta.lowest(hl2, fisherLen)
+var float val1 = 0.0
+val1 := 0.66 * ((hl2 - low_) / math.max(high_ - low_, 0.0001) - 0.5) + 0.67 * nz(val1[1])
+val1 := val1 > 0.99 ? 0.999 : val1 < -0.99 ? -0.999 : val1
+var float fisher = 0.0
+fisher := 0.5 * math.log((1 + val1) / math.max(1 - val1, 0.0001)) + 0.5 * nz(fisher[1])
+fisherTrigger = nz(fisher[1])
+cond3_buy = fisher > fisherTrigger
+
+// --- 4. WT_CROSS_LB (WaveTrend) ---
+ap    = hlc3
+esa   = ta.ema(ap, n1)
+d_wt  = ta.ema(math.abs(ap - esa), n1)
+ci    = (ap - esa) / (0.015 * math.max(d_wt, 0.0001))
+tci   = ta.ema(ci, n2)
+wt1   = tci
+wt2   = ta.sma(wt1, 4)
+cond4_buy = wt1 > wt2
+
+// --- 5. Stoch MI (SMI) + EMA 9 ---
+ll     = ta.lowest(low, smiLenK)
+hh     = ta.highest(high, smiLenK)
+diff   = hh - ll
+rdiff  = close - (hh + ll) / 2.0
+avgrel = ta.ema(ta.ema(rdiff, smiLenD), smiLenEMA)
+avgdiff= ta.ema(ta.ema(diff, smiLenD), smiLenEMA)
+smi    = avgdiff != 0 ? (avgrel / (avgdiff / 2.0) * 100.0) : 0.0
+smiSignal = ta.ema(smi, smiLenD)
+smiEma9   = ta.ema(smi, smiEma9Len)
+cond5_buy = (smi > smiSignal) and (smi > smiEma9) and (smiSignal > smiEma9)
+
+// --- 7. ATR ---
+atrVal = ta.atr(atrLen)
+
+// ==========================================
+// 3. DESTEK & %2-%3 BANDINDA KÂR AL HEDEFİ
+// ==========================================
+pivHigh = ta.pivothigh(high, pivotLen, pivotLen)
+pivLow  = ta.pivotlow(low, pivotLen, pivotLen)
+
+var float lastRes = na
+var float lastSup = na
+
+if not na(pivHigh)
+    lastRes := pivHigh
+if not na(pivLow)
+    lastSup := pivLow
+
+[prevMonthH, prevMonthL, prevMonthC] = request.security(
+     syminfo.tickerid, "M", [high[1], low[1], close[1]], lookahead=barmerge.lookahead_off
+ )
+
+fibP  = (prevMonthH + prevMonthL + prevMonthC) / 3.0
+fibR1 = fibP + 0.382 * (prevMonthH - prevMonthL)
+fibR2 = fibP + 0.618 * (prevMonthH - prevMonthL)
+fibS1 = fibP - 0.382 * (prevMonthH - prevMonthL)
+fibS2 = fibP - 0.618 * (prevMonthH - prevMonthL)
+
+// DÜZELTME 1: ta.* serileri koşul/if içinden çıkarıldı.
+// Eskiden getTargetTP/getPrevSup içinde ta.highest/ta.lowest çağrılıyordu ve
+// yalnızca sinyal anında çalıştığı için seri durumu bozuluyordu. Artık her barda hesaplanıyor.
+hh20 = ta.highest(high, 20)
+ll15 = ta.lowest(low, 15)
+
+pickInBand(float candidate, float bestSoFar, float minP, float maxP) =>
+    float out = bestSoFar
+    if not na(candidate) and candidate >= minP and candidate <= maxP
+        out := na(bestSoFar) ? candidate : math.min(bestSoFar, candidate)
+    out
+
+getTargetTP(float price) =>
+    float effMinPct = math.min(minTpPct, maxTpPct)
+    float effMaxPct = math.max(minTpPct, maxTpPct)
+    float minP = price * (1.0 + effMinPct / 100.0)
+    float maxP = price * (1.0 + effMaxPct / 100.0)
+    float midP = price * (1.0 + ((effMinPct + effMaxPct) * 0.5) / 100.0)
+
+    float best = na
+    best := pickInBand(lastRes, best, minP, maxP)
+    best := pickInBand(fibP,    best, minP, maxP)
+    best := pickInBand(fibR1,   best, minP, maxP)
+    best := pickInBand(fibR2,   best, minP, maxP)
+    best := pickInBand(hh20,    best, minP, maxP)
+
+    na(best) ? midP : best
+
+getPrevSup(float price) =>
+    float sup = na
+    if not na(lastSup) and lastSup < price * 0.985
+        sup := lastSup
+    else if not na(fibP) and fibP < price * 0.985
+        sup := fibP
+    else if not na(fibS1) and fibS1 < price * 0.985
+        sup := fibS1
+    else if not na(fibS2) and fibS2 < price * 0.985
+        sup := fibS2
+    else
+        sup := ll15 < price * 0.985 ? ll15 : price * 0.95
+    sup
+
+getInitStop(float price) =>
+    float supStop = getPrevSup(price)
+    float atrStop = price - (atrVal * atrMult)
+    useAtrStop ? math.min(supStop, atrStop) : supStop
+
+// ==========================================
+// 4. GİRİŞ & ÇIKIŞ MANTIĞI
+// ==========================================
+var string posStage = "NONE" // "NONE", "GREEN", "ORANGE"
+var bool beLocked = false
+var float entryPrice = na
+var float tpLevel = na
+var float slLevel = na
+var int totalTrades = 0
+var int winTrades = 0
+var float equity = 1.0 // bileşik sermaye eğrisi (başlangıç = 1.0)
+
+// DÜZELTME 2: Repaint koruması. confirmOnClose açıkken tüm giriş/çıkışlar
+// yalnızca kapanmış (onaylı) barda değerlendirilir; sinyal artık yanıp sönmez.
+bool barOK = not confirmOnClose or barstate.isconfirmed
+
+// DÜZELTME 3: Tutarlı ve gerçekçi işlem fiyatı. Eski avg(open, high) / barstate.isrealtime
+// hack'i kaldırıldı; onaylı barda giriş = kapanış. Kayma (slipaj) uygulanır.
+float refPrice = close
+float buyFill  = refPrice * (1.0 + slippagePct / 100.0) // long giriş: kayma yukarı
+float sellSlip = 1.0 - slippagePct / 100.0              // çıkışlarda kayma aşağı
+
+firstThreeBuy = cond1_buy and cond2_buy and cond3_buy
+allFiveBuy    = firstThreeBuy and cond4_buy and cond5_buy
+realSellCond  = (smi < smiEma9) and (wt1 < wt2) and (fisher < fisherTrigger)
+
+bool greenTrigger  = false
+bool orangeTrigger = false
+bool exitTrigger   = false
+
+if barOK
+    if posStage == "NONE"
+        if allFiveBuy
+            orangeTrigger := true
+            posStage := "ORANGE"
+            beLocked := false
+            entryPrice := buyFill
+            tpLevel := getTargetTP(refPrice)
+            slLevel := getInitStop(refPrice)
+            label.new(
+                 bar_index, low,
+                 text="KESİN AL (5/5): " + str.tostring(entryPrice, format.mintick) +
+                      "\nTP: " + str.tostring(tpLevel, format.mintick) +
+                      " | SL: " + str.tostring(slLevel, format.mintick),
+                 style=label.style_label_up, color=color.new(color.orange, 0),
+                 textcolor=color.white, size=size.normal
+             )
+        else if firstThreeBuy
+            greenTrigger := true
+            posStage := "GREEN"
+            beLocked := false
+            entryPrice := buyFill
+            tpLevel := getTargetTP(refPrice)
+            slLevel := getInitStop(refPrice)
+            label.new(
+                 bar_index, low,
+                 text="AL (İlk 3): " + str.tostring(entryPrice, format.mintick) +
+                      "\nTP: " + str.tostring(tpLevel, format.mintick) +
+                      " | SL: " + str.tostring(slLevel, format.mintick),
+                 style=label.style_label_up, color=color.new(color.green, 0),
+                 textcolor=color.white, size=size.small
+             )
+
+    else if posStage == "GREEN" and allFiveBuy
+        orangeTrigger := true
+        posStage := "ORANGE"
+        label.new(
+             bar_index, low,
+             text="ONAY TAMAM (5/5): " + str.tostring(refPrice, format.mintick),
+             style=label.style_label_up, color=color.new(color.orange, 0),
+             textcolor=color.white, size=size.small
+         )
+
+    bool anyPosition = posStage != "NONE" and not greenTrigger and not orangeTrigger
+    if anyPosition
+        // Fiyat +%1.3 kârı gördüğü an stopu girişin üzerine kilitle
+        if not beLocked and high >= entryPrice * (1.0 + beTriggerPct / 100.0)
+            beLocked := true
+            slLevel := entryPrice * (1.0 + beLockBufferPct / 100.0)
+
+        // DÜZELTME 4: Stop artık bar içi düşük (low) ile kontrol edilir.
+        // Eski davranış yalnızca close'a bakıyordu; canlıda stop çok daha erken çalışır.
+        bool hitTP   = not na(tpLevel) and high >= tpLevel
+        bool hitStop = not na(slLevel) and low < slLevel
+
+        // DÜZELTME 5: Aynı barda hem TP hem SL vurulursa kötümser varsayım -> önce stop.
+        if hitTP and hitStop
+            hitTP := false
+
+        if hitTP
+            exitTrigger := true
+            posStage := "NONE"
+            beLocked := false
+            // Limit satış: gap yukarı olursa open'dan (avantajlı), yoksa tpLevel'dan dolar.
+            float rawTP  = math.max(open, tpLevel)
+            float execTP = rawTP * sellSlip
+            float tradePct = ((execTP - entryPrice) / entryPrice) * 100.0 - commissionPct
+            totalTrades += 1
+            equity := equity * (1.0 + tradePct / 100.0)
+            if tradePct > 0
+                winTrades += 1
+            label.new(
+                 bar_index, high,
+                 text="KÂR AL (%2-%3): " + str.tostring(execTP, format.mintick) +
+                      "\n(Net " + (tradePct > 0 ? "+" : "") + "%" + str.tostring(tradePct, "#.##") + ")",
+                 style=label.style_label_down, color=color.new(color.teal, 0),
+                 textcolor=color.white, size=size.small
+             )
+            entryPrice := na
+            tpLevel := na
+            slLevel := na
+
+        else if hitStop
+            exitTrigger := true
+            posStage := "NONE"
+            // DÜZELTME 6: Stop bir stop-emirdir. Gap aşağı olursa open'dan (aleyhte),
+            // yoksa slLevel'dan dolar. Eski "beLocked ? sl : close" gerçekçi değildi.
+            float rawSL  = math.min(open, slLevel)
+            float execSL = rawSL * sellSlip
+            float tradePct = ((execSL - entryPrice) / entryPrice) * 100.0 - commissionPct
+            totalTrades += 1
+            equity := equity * (1.0 + tradePct / 100.0)
+            if tradePct > 0
+                winTrades += 1
+            string signStr = tradePct > 0 ? "+" : ""
+            string stopTitle = beLocked ? "SAT (Kâr Kilidi): " : "STOP (ATR+Destek): "
+            label.new(
+                 bar_index, low,
+                 text=stopTitle + str.tostring(execSL, format.mintick) +
+                      "\n(Net " + signStr + "%" + str.tostring(tradePct, "#.##") + ")",
+                 style=label.style_label_up, color=beLocked ? color.new(color.orange, 0) : color.new(color.red, 0),
+                 textcolor=color.white, size=size.small
+             )
+            entryPrice := na
+            tpLevel := na
+            slLevel := na
+            beLocked := false
+
+        else if realSellCond
+            exitTrigger := true
+            posStage := "NONE"
+            beLocked := false
+            float execSell = close * sellSlip
+            float tradePct = ((execSell - entryPrice) / entryPrice) * 100.0 - commissionPct
+            totalTrades += 1
+            equity := equity * (1.0 + tradePct / 100.0)
+            if tradePct > 0
+                winTrades += 1
+            string signStr = tradePct > 0 ? "+" : ""
+            label.new(
+                 bar_index, high,
+                 text="SAT: " + str.tostring(execSell, format.mintick) +
+                      "\n(Net " + signStr + "%" + str.tostring(tradePct, "#.##") + ")",
+                 style=label.style_label_down, color=color.new(color.red, 0),
+                 textcolor=color.white, size=size.small
+             )
+            entryPrice := na
+            tpLevel := na
+            slLevel := na
+
+// Aktif İşlem Çizgileri
+bool showLines = posStage != "NONE"
+plot(showLines ? tpLevel : na, title="Kâr Al (%2-%3)", color=color.aqua, style=plot.style_linebr, linewidth=2)
+plot(showLines ? entryPrice : na, title="Giriş Maliyeti", color=color.new(color.white, 40), style=plot.style_linebr, linewidth=1)
+plot(showLines ? slLevel : na, title="Stop-Loss / Kâr Kilidi", color=beLocked ? color.yellow : color.red, style=plot.style_linebr, linewidth=2)
+
+winRate = totalTrades > 0 ? (winTrades / totalTrades) * 100.0 : 0.0
+// DÜZELTME 7: Toplam getiri artık basit yüzde toplamı değil, bileşik sermaye getirisi.
+float netReturnPct = (equity - 1.0) * 100.0
+
+// ==========================================
+// 5. SAĞ ÜST KÖŞE CANLI DURUM TABLOSU
+// ==========================================
+var table panel = table.new(position.top_right, 2, 11, bgcolor=color.new(color.black, 15), border_width=1, border_color=color.gray)
+if barstate.islast
+    table.cell(panel, 0, 0, "GÜNLÜK SİSTEM v6", text_color=color.white, text_size=size.small)
+    table.cell(panel, 1, 0, "ATR + %2-%3 TP", bgcolor=color.new(color.blue, 20), text_color=color.white, text_size=size.small)
+
+    table.cell(panel, 0, 1, "1. Stoch RSI [Yeşil]", text_color=color.white, text_size=size.small)
+    table.cell(panel, 1, 1, cond1_buy ? "AL ✔️" : "BEKLE ✖️", bgcolor=cond1_buy ? color.green : color.red, text_color=color.white, text_size=size.small)
+
+    table.cell(panel, 0, 2, "2. RSI (14) [Yeşil]", text_color=color.white, text_size=size.small)
+    table.cell(panel, 1, 2, cond2_buy ? "AL ✔️" : "BEKLE ✖️", bgcolor=cond2_buy ? color.green : color.red, text_color=color.white, text_size=size.small)
+
+    table.cell(panel, 0, 3, "3. Fisher (9) [Yeşil]", text_color=color.white, text_size=size.small)
+    table.cell(panel, 1, 3, cond3_buy ? "AL ✔️" : "BEKLE ✖️", bgcolor=cond3_buy ? color.green : color.red, text_color=color.white, text_size=size.small)
+
+    table.cell(panel, 0, 4, "4. WaveTrend [Turuncu]", text_color=color.white, text_size=size.small)
+    table.cell(panel, 1, 4, cond4_buy ? "AL ✔️" : "BEKLE ✖️", bgcolor=cond4_buy ? color.orange : color.gray, text_color=color.white, text_size=size.small)
+
+    table.cell(panel, 0, 5, "5. SMI > EMA9 [Turuncu]", text_color=color.white, text_size=size.small)
+    table.cell(panel, 1, 5, cond5_buy ? "AL ✔️" : "SAT ✖️", bgcolor=cond5_buy ? color.orange : color.red, text_color=color.white, text_size=size.small)
+
+    float showTp = showLines ? tpLevel : getTargetTP(close)
+    table.cell(panel, 0, 6, "Kâr Al (%2-%3)", text_color=color.white, text_size=size.small)
+    table.cell(panel, 1, 6, str.tostring(showTp, format.mintick), bgcolor=color.new(color.teal, 20), text_color=color.white, text_size=size.small)
+
+    float showSl = showLines ? slLevel : getInitStop(close)
+    table.cell(panel, 0, 7, beLocked ? "Kâr Kilidi (Aktif)" : "Stop-Loss (ATR+Dst)", text_color=color.white, text_size=size.small)
+    table.cell(panel, 1, 7, str.tostring(showSl, format.mintick), bgcolor=beLocked ? color.new(color.orange, 20) : color.new(color.maroon, 20), text_color=color.white, text_size=size.small)
+
+    table.cell(panel, 0, 8, "İşlem Sayısı", text_color=color.white, text_size=size.small)
+    table.cell(panel, 1, 8, str.tostring(winTrades) + " Kâr / " + str.tostring(totalTrades) + " İşlem", bgcolor=color.new(color.navy, 10), text_color=color.white, text_size=size.small)
+
+    color winCol = winRate >= 70 ? color.green : winRate >= 55 ? color.orange : color.red
+    table.cell(panel, 0, 9, "BAŞARI ORANI", text_color=color.white, text_size=size.small)
+    table.cell(panel, 1, 9, "%" + str.tostring(winRate, "#.##"), bgcolor=winCol, text_color=color.white, text_size=size.small)
+
+    color profCol = netReturnPct >= 0 ? color.green : color.red
+    table.cell(panel, 0, 10, "Toplam Getiri (Bileşik)", text_color=color.white, text_size=size.small)
+    table.cell(panel, 1, 10, "%" + str.tostring(netReturnPct, "#.##"), bgcolor=profCol, text_color=color.white, text_size=size.small)
+
+// ==========================================
+// 6. ALARM KOŞULLARI (onaylı barda tetiklenir -> repaint yok)
+// ==========================================
+alertcondition(greenTrigger, title="1. GÜNLÜK YEŞİL AL (İlk 3)", message="{{ticker}} için günlük {{close}} seviyesinden YEŞİL AL sinyali!")
+alertcondition(orangeTrigger, title="2. GÜNLÜK TURUNCU KESİN AL (5/5)", message="{{ticker}} için günlük {{close}} seviyesinden TURUNCU KESİN AL sinyali!")
+alertcondition(exitTrigger, title="3. GÜNLÜK SAT / KÂR AL / STOP", message="{{ticker}} için günlük çıkış sinyali ({{close}}).")

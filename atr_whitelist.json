@@ -1,0 +1,493 @@
+{
+  "generated_at": "2026-12-10T10:25:48.214029+00:00",
+  "timeframe": "4h",
+  "days": 250,
+  "criteria": {
+    "min_trades": 4,
+    "min_wr": 70.0,
+    "min_net_return_pct": 0.0
+  },
+  "symbols": [],
+  "all_results": [
+    {
+      "symbol": "XAUTUSDT",
+      "trades": 99,
+      "wins": 31,
+      "win_rate": 31.3,
+      "net_return_pct": -30.86,
+      "avg_trade_pct": -0.312
+    },
+    {
+      "symbol": "PAXGUSDT",
+      "trades": 197,
+      "wins": 73,
+      "win_rate": 37.1,
+      "net_return_pct": -39.29,
+      "avg_trade_pct": -0.199
+    },
+    {
+      "symbol": "BTWUSDT",
+      "trades": 171,
+      "wins": 17,
+      "win_rate": 9.9,
+      "net_return_pct": -55.2,
+      "avg_trade_pct": -0.323
+    },
+    {
+      "symbol": "PONSUSDT",
+      "trades": 77,
+      "wins": 7,
+      "win_rate": 9.1,
+      "net_return_pct": -59.07,
+      "avg_trade_pct": -0.767
+    },
+    {
+      "symbol": "BNBUSDT",
+      "trades": 270,
+      "wins": 93,
+      "win_rate": 34.4,
+      "net_return_pct": -81.26,
+      "avg_trade_pct": -0.301
+    },
+    {
+      "symbol": "BTCUSDT",
+      "trades": 261,
+      "wins": 88,
+      "win_rate": 33.7,
+      "net_return_pct": -84.87,
+      "avg_trade_pct": -0.325
+    },
+    {
+      "symbol": "LTCUSDT",
+      "trades": 291,
+      "wins": 92,
+      "win_rate": 31.6,
+      "net_return_pct": -89.96,
+      "avg_trade_pct": -0.309
+    },
+    {
+      "symbol": "TRUSTUSDT",
+      "trades": 256,
+      "wins": 61,
+      "win_rate": 23.8,
+      "net_return_pct": -92.14,
+      "avg_trade_pct": -0.36
+    },
+    {
+      "symbol": "ETHUSDT",
+      "trades": 292,
+      "wins": 92,
+      "win_rate": 31.5,
+      "net_return_pct": -92.16,
+      "avg_trade_pct": -0.316
+    },
+    {
+      "symbol": "XRPUSDT",
+      "trades": 288,
+      "wins": 73,
+      "win_rate": 25.4,
+      "net_return_pct": -93.66,
+      "avg_trade_pct": -0.325
+    },
+    {
+      "symbol": "POWERUSDT",
+      "trades": 289,
+      "wins": 37,
+      "win_rate": 12.8,
+      "net_return_pct": -94.7,
+      "avg_trade_pct": -0.328
+    },
+    {
+      "symbol": "PIEVERSEUSDT",
+      "trades": 307,
+      "wins": 38,
+      "win_rate": 12.4,
+      "net_return_pct": -95.06,
+      "avg_trade_pct": -0.31
+    },
+    {
+      "symbol": "INJUSDT",
+      "trades": 367,
+      "wins": 82,
+      "win_rate": 22.3,
+      "net_return_pct": -95.13,
+      "avg_trade_pct": -0.259
+    },
+    {
+      "symbol": "BCHUSDT",
+      "trades": 305,
+      "wins": 72,
+      "win_rate": 23.6,
+      "net_return_pct": -95.23,
+      "avg_trade_pct": -0.312
+    },
+    {
+      "symbol": "XMRUSDT",
+      "trades": 356,
+      "wins": 90,
+      "win_rate": 25.3,
+      "net_return_pct": -95.44,
+      "avg_trade_pct": -0.268
+    },
+    {
+      "symbol": "KATUSDT",
+      "trades": 198,
+      "wins": 32,
+      "win_rate": 16.2,
+      "net_return_pct": -95.48,
+      "avg_trade_pct": -0.482
+    },
+    {
+      "symbol": "FIGHTUSDT",
+      "trades": 255,
+      "wins": 37,
+      "win_rate": 14.5,
+      "net_return_pct": -95.82,
+      "avg_trade_pct": -0.376
+    },
+    {
+      "symbol": "LITUSDT",
+      "trades": 289,
+      "wins": 47,
+      "win_rate": 16.3,
+      "net_return_pct": -96.2,
+      "avg_trade_pct": -0.333
+    },
+    {
+      "symbol": "ALGOUSDT",
+      "trades": 343,
+      "wins": 83,
+      "win_rate": 24.2,
+      "net_return_pct": -96.42,
+      "avg_trade_pct": -0.281
+    },
+    {
+      "symbol": "XLMUSDT",
+      "trades": 319,
+      "wins": 68,
+      "win_rate": 21.3,
+      "net_return_pct": -96.44,
+      "avg_trade_pct": -0.302
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "trades": 338,
+      "wins": 93,
+      "win_rate": 27.5,
+      "net_return_pct": -96.75,
+      "avg_trade_pct": -0.286
+    },
+    {
+      "symbol": "LINKUSDT",
+      "trades": 332,
+      "wins": 86,
+      "win_rate": 25.9,
+      "net_return_pct": -96.88,
+      "avg_trade_pct": -0.292
+    },
+    {
+      "symbol": "ALLOUSDT",
+      "trades": 292,
+      "wins": 43,
+      "win_rate": 14.7,
+      "net_return_pct": -96.91,
+      "avg_trade_pct": -0.332
+    },
+    {
+      "symbol": "SOLUSDT",
+      "trades": 328,
+      "wins": 91,
+      "win_rate": 27.7,
+      "net_return_pct": -96.96,
+      "avg_trade_pct": -0.296
+    },
+    {
+      "symbol": "CKBUSDT",
+      "trades": 348,
+      "wins": 86,
+      "win_rate": 24.7,
+      "net_return_pct": -96.99,
+      "avg_trade_pct": -0.279
+    },
+    {
+      "symbol": "UMAUSDT",
+      "trades": 335,
+      "wins": 82,
+      "win_rate": 24.5,
+      "net_return_pct": -97.17,
+      "avg_trade_pct": -0.29
+    },
+    {
+      "symbol": "DOTUSDT",
+      "trades": 331,
+      "wins": 70,
+      "win_rate": 21.1,
+      "net_return_pct": -97.37,
+      "avg_trade_pct": -0.294
+    },
+    {
+      "symbol": "WLFIUSDT",
+      "trades": 305,
+      "wins": 67,
+      "win_rate": 22.0,
+      "net_return_pct": -97.51,
+      "avg_trade_pct": -0.32
+    },
+    {
+      "symbol": "FFUSDT",
+      "trades": 302,
+      "wins": 56,
+      "win_rate": 18.5,
+      "net_return_pct": -97.52,
+      "avg_trade_pct": -0.323
+    },
+    {
+      "symbol": "IOTXUSDT",
+      "trades": 327,
+      "wins": 75,
+      "win_rate": 22.9,
+      "net_return_pct": -97.56,
+      "avg_trade_pct": -0.298
+    },
+    {
+      "symbol": "WLDUSDT",
+      "trades": 356,
+      "wins": 70,
+      "win_rate": 19.7,
+      "net_return_pct": -97.58,
+      "avg_trade_pct": -0.274
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "trades": 341,
+      "wins": 84,
+      "win_rate": 24.6,
+      "net_return_pct": -97.73,
+      "avg_trade_pct": -0.287
+    },
+    {
+      "symbol": "HYPEUSDT",
+      "trades": 363,
+      "wins": 84,
+      "win_rate": 23.1,
+      "net_return_pct": -97.82,
+      "avg_trade_pct": -0.269
+    },
+    {
+      "symbol": "AAVEUSDT",
+      "trades": 340,
+      "wins": 69,
+      "win_rate": 20.3,
+      "net_return_pct": -97.88,
+      "avg_trade_pct": -0.288
+    },
+    {
+      "symbol": "RIVERUSDT",
+      "trades": 322,
+      "wins": 49,
+      "win_rate": 15.2,
+      "net_return_pct": -97.97,
+      "avg_trade_pct": -0.304
+    },
+    {
+      "symbol": "NEARUSDT",
+      "trades": 363,
+      "wins": 67,
+      "win_rate": 18.5,
+      "net_return_pct": -98.01,
+      "avg_trade_pct": -0.27
+    },
+    {
+      "symbol": "TRUMPUSDT",
+      "trades": 319,
+      "wins": 73,
+      "win_rate": 22.9,
+      "net_return_pct": -98.02,
+      "avg_trade_pct": -0.307
+    },
+    {
+      "symbol": "INITUSDT",
+      "trades": 385,
+      "wins": 52,
+      "win_rate": 13.5,
+      "net_return_pct": -98.09,
+      "avg_trade_pct": -0.255
+    },
+    {
+      "symbol": "ZECUSDT",
+      "trades": 400,
+      "wins": 60,
+      "win_rate": 15.0,
+      "net_return_pct": -98.11,
+      "avg_trade_pct": -0.245
+    },
+    {
+      "symbol": "FILUSDT",
+      "trades": 324,
+      "wins": 76,
+      "win_rate": 23.5,
+      "net_return_pct": -98.17,
+      "avg_trade_pct": -0.303
+    },
+    {
+      "symbol": "ADAUSDT",
+      "trades": 323,
+      "wins": 73,
+      "win_rate": 22.6,
+      "net_return_pct": -98.19,
+      "avg_trade_pct": -0.304
+    },
+    {
+      "symbol": "ZETAUSDT",
+      "trades": 334,
+      "wins": 77,
+      "win_rate": 23.1,
+      "net_return_pct": -98.29,
+      "avg_trade_pct": -0.294
+    },
+    {
+      "symbol": "SUIUSDT",
+      "trades": 326,
+      "wins": 68,
+      "win_rate": 20.9,
+      "net_return_pct": -98.32,
+      "avg_trade_pct": -0.302
+    },
+    {
+      "symbol": "UNIUSDT",
+      "trades": 346,
+      "wins": 72,
+      "win_rate": 20.8,
+      "net_return_pct": -98.35,
+      "avg_trade_pct": -0.284
+    },
+    {
+      "symbol": "PORTALUSDT",
+      "trades": 376,
+      "wins": 53,
+      "win_rate": 14.1,
+      "net_return_pct": -98.42,
+      "avg_trade_pct": -0.262
+    },
+    {
+      "symbol": "FETUSDT",
+      "trades": 355,
+      "wins": 65,
+      "win_rate": 18.3,
+      "net_return_pct": -98.65,
+      "avg_trade_pct": -0.278
+    },
+    {
+      "symbol": "ENAUSDT",
+      "trades": 357,
+      "wins": 61,
+      "win_rate": 17.1,
+      "net_return_pct": -98.72,
+      "avg_trade_pct": -0.277
+    },
+    {
+      "symbol": "1000PEPEUSDT",
+      "trades": 350,
+      "wins": 70,
+      "win_rate": 20.0,
+      "net_return_pct": -98.91,
+      "avg_trade_pct": -0.283
+    },
+    {
+      "symbol": "TAOUSDT",
+      "trades": 358,
+      "wins": 79,
+      "win_rate": 22.1,
+      "net_return_pct": -98.92,
+      "avg_trade_pct": -0.276
+    },
+    {
+      "symbol": "ZROUSDT",
+      "trades": 390,
+      "wins": 64,
+      "win_rate": 16.4,
+      "net_return_pct": -98.93,
+      "avg_trade_pct": -0.254
+    },
+    {
+      "symbol": "ONDOUSDT",
+      "trades": 358,
+      "wins": 58,
+      "win_rate": 16.2,
+      "net_return_pct": -99.01,
+      "avg_trade_pct": -0.277
+    },
+    {
+      "symbol": "EVAAUSDT",
+      "trades": 358,
+      "wins": 43,
+      "win_rate": 12.0,
+      "net_return_pct": -99.04,
+      "avg_trade_pct": -0.277
+    },
+    {
+      "symbol": "ARBUSDT",
+      "trades": 361,
+      "wins": 64,
+      "win_rate": 17.7,
+      "net_return_pct": -99.05,
+      "avg_trade_pct": -0.274
+    },
+    {
+      "symbol": "EDENUSDT",
+      "trades": 340,
+      "wins": 51,
+      "win_rate": 15.0,
+      "net_return_pct": -99.1,
+      "avg_trade_pct": -0.291
+    },
+    {
+      "symbol": "APEUSDT",
+      "trades": 349,
+      "wins": 72,
+      "win_rate": 20.6,
+      "net_return_pct": -99.19,
+      "avg_trade_pct": -0.284
+    },
+    {
+      "symbol": "BLESSUSDT",
+      "trades": 362,
+      "wins": 47,
+      "win_rate": 13.0,
+      "net_return_pct": -99.2,
+      "avg_trade_pct": -0.274
+    },
+    {
+      "symbol": "STRKUSDT",
+      "trades": 366,
+      "wins": 71,
+      "win_rate": 19.4,
+      "net_return_pct": -99.35,
+      "avg_trade_pct": -0.271
+    },
+    {
+      "symbol": "SKYAIUSDT",
+      "trades": 384,
+      "wins": 53,
+      "win_rate": 13.8,
+      "net_return_pct": -99.42,
+      "avg_trade_pct": -0.259
+    },
+    {
+      "symbol": "PUMPUSDT",
+      "trades": 406,
+      "wins": 64,
+      "win_rate": 15.8,
+      "net_return_pct": -99.42,
+      "avg_trade_pct": -0.245
+    },
+    {
+      "symbol": "VVVUSDT",
+      "trades": 400,
+      "wins": 56,
+      "win_rate": 14.0,
+      "net_return_pct": -99.59,
+      "avg_trade_pct": -0.249
+    }
+  ]
+}

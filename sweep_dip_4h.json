@@ -1,0 +1,314 @@
+{
+  "interval": "4h",
+  "days": 250,
+  "results": [
+    {
+      "config": "dip trend=1 nrs=1 band_hybrid(v6)",
+      "capital_kw": {
+        "trend_filter": true,
+        "only_all5": false,
+        "use_real_sell": true,
+        "entry_mode": "dip"
+      },
+      "coins": 30,
+      "profitable": 0,
+      "strong": 0,
+      "median_net": -72.83,
+      "mean_net": -72.41,
+      "mean_wr": 20.1,
+      "mean_trades": 103.0,
+      "profitable_symbols": [],
+      "strong_symbols": []
+    },
+    {
+      "config": "dip trend=1 nrs=1 tp3.0_sl1.5",
+      "capital_kw": {
+        "tp_atr_mult": 3.0,
+        "sl_atr_mult": 1.5,
+        "trend_filter": true,
+        "only_all5": false,
+        "use_real_sell": true,
+        "entry_mode": "dip"
+      },
+      "coins": 30,
+      "profitable": 0,
+      "strong": 0,
+      "median_net": -73.53,
+      "mean_net": -73.11,
+      "mean_wr": 18.7,
+      "mean_trades": 125.0,
+      "profitable_symbols": [],
+      "strong_symbols": []
+    },
+    {
+      "config": "dip trend=1 nrs=0 tp3.0_sl1.5",
+      "capital_kw": {
+        "tp_atr_mult": 3.0,
+        "sl_atr_mult": 1.5,
+        "trend_filter": true,
+        "only_all5": false,
+        "use_real_sell": false,
+        "entry_mode": "dip"
+      },
+      "coins": 30,
+      "profitable": 0,
+      "strong": 0,
+      "median_net": -74.32,
+      "mean_net": -73.24,
+      "mean_wr": 17.7,
+      "mean_trades": 121.0,
+      "profitable_symbols": [],
+      "strong_symbols": []
+    },
+    {
+      "config": "dip trend=1 nrs=1 tp2.0_sl1.0",
+      "capital_kw": {
+        "tp_atr_mult": 2.0,
+        "sl_atr_mult": 1.0,
+        "trend_filter": true,
+        "only_all5": false,
+        "use_real_sell": true,
+        "entry_mode": "dip"
+      },
+      "coins": 30,
+      "profitable": 0,
+      "strong": 0,
+      "median_net": -74.37,
+      "mean_net": -73.75,
+      "mean_wr": 16.7,
+      "mean_trades": 144.0,
+      "profitable_symbols": [],
+      "strong_symbols": []
+    },
+    {
+      "config": "dip trend=1 nrs=1 band_tight",
+      "capital_kw": {
+        "sl_tighter": true,
+        "trend_filter": true,
+        "only_all5": false,
+        "use_real_sell": true,
+        "entry_mode": "dip"
+      },
+      "coins": 30,
+      "profitable": 0,
+      "strong": 0,
+      "median_net": -74.88,
+      "mean_net": -73.69,
+      "mean_wr": 19.4,
+      "mean_trades": 114.0,
+      "profitable_symbols": [],
+      "strong_symbols": []
+    },
+    {
+      "config": "dip trend=1 nrs=0 tp2.0_sl1.0",
+      "capital_kw": {
+        "tp_atr_mult": 2.0,
+        "sl_atr_mult": 1.0,
+        "trend_filter": true,
+        "only_all5": false,
+        "use_real_sell": false,
+        "entry_mode": "dip"
+      },
+      "coins": 30,
+      "profitable": 0,
+      "strong": 0,
+      "median_net": -75.1,
+      "mean_net": -73.59,
+      "mean_wr": 15.5,
+      "mean_trades": 142.0,
+      "profitable_symbols": [],
+      "strong_symbols": []
+    },
+    {
+      "config": "dip trend=1 nrs=0 band_hybrid(v6)",
+      "capital_kw": {
+        "trend_filter": true,
+        "only_all5": false,
+        "use_real_sell": false,
+        "entry_mode": "dip"
+      },
+      "coins": 30,
+      "profitable": 0,
+      "strong": 0,
+      "median_net": -76.35,
+      "mean_net": -74.45,
+      "mean_wr": 20.3,
+      "mean_trades": 84.0,
+      "profitable_symbols": [],
+      "strong_symbols": []
+    },
+    {
+      "config": "dip trend=1 nrs=0 band_tight",
+      "capital_kw": {
+        "sl_tighter": true,
+        "trend_filter": true,
+        "only_all5": false,
+        "use_real_sell": false,
+        "entry_mode": "dip"
+      },
+      "coins": 30,
+      "profitable": 0,
+      "strong": 0,
+      "median_net": -77.98,
+      "mean_net": -75.24,
+      "mean_wr": 18.5,
+      "mean_trades": 107.0,
+      "profitable_symbols": [],
+      "strong_symbols": []
+    },
+    {
+      "config": "dip trend=0 nrs=0 band_hybrid(v6)",
+      "capital_kw": {
+        "trend_filter": false,
+        "only_all5": false,
+        "use_real_sell": false,
+        "entry_mode": "dip"
+      },
+      "coins": 30,
+      "profitable": 0,
+      "strong": 0,
+      "median_net": -98.51,
+      "mean_net": -95.91,
+      "mean_wr": 19.4,
+      "mean_trades": 234.0,
+      "profitable_symbols": [],
+      "strong_symbols": []
+    },
+    {
+      "config": "dip trend=0 nrs=1 band_hybrid(v6)",
+      "capital_kw": {
+        "trend_filter": false,
+        "only_all5": false,
+        "use_real_sell": true,
+        "entry_mode": "dip"
+      },
+      "coins": 30,
+      "profitable": 0,
+      "strong": 0,
+      "median_net": -98.77,
+      "mean_net": -96.72,
+      "mean_wr": 19.4,
+      "mean_trades": 315.0,
+      "profitable_symbols": [],
+      "strong_symbols": []
+    },
+    {
+      "config": "dip trend=0 nrs=1 band_tight",
+      "capital_kw": {
+        "sl_tighter": true,
+        "trend_filter": false,
+        "only_all5": false,
+        "use_real_sell": true,
+        "entry_mode": "dip"
+      },
+      "coins": 30,
+      "profitable": 0,
+      "strong": 0,
+      "median_net": -98.96,
+      "mean_net": -97.1,
+      "mean_wr": 18.4,
+      "mean_trades": 364.0,
+      "profitable_symbols": [],
+      "strong_symbols": []
+    },
+    {
+      "config": "dip trend=0 nrs=1 tp2.0_sl1.0",
+      "capital_kw": {
+        "tp_atr_mult": 2.0,
+        "sl_atr_mult": 1.0,
+        "trend_filter": false,
+        "only_all5": false,
+        "use_real_sell": true,
+        "entry_mode": "dip"
+      },
+      "coins": 30,
+      "profitable": 0,
+      "strong": 0,
+      "median_net": -99.12,
+      "mean_net": -97.55,
+      "mean_wr": 15.7,
+      "mean_trades": 454.0,
+      "profitable_symbols": [],
+      "strong_symbols": []
+    },
+    {
+      "config": "dip trend=0 nrs=0 tp2.0_sl1.0",
+      "capital_kw": {
+        "tp_atr_mult": 2.0,
+        "sl_atr_mult": 1.0,
+        "trend_filter": false,
+        "only_all5": false,
+        "use_real_sell": false,
+        "entry_mode": "dip"
+      },
+      "coins": 30,
+      "profitable": 0,
+      "strong": 0,
+      "median_net": -99.15,
+      "mean_net": -97.36,
+      "mean_wr": 14.7,
+      "mean_trades": 440.0,
+      "profitable_symbols": [],
+      "strong_symbols": []
+    },
+    {
+      "config": "dip trend=0 nrs=1 tp3.0_sl1.5",
+      "capital_kw": {
+        "tp_atr_mult": 3.0,
+        "sl_atr_mult": 1.5,
+        "trend_filter": false,
+        "only_all5": false,
+        "use_real_sell": true,
+        "entry_mode": "dip"
+      },
+      "coins": 30,
+      "profitable": 0,
+      "strong": 0,
+      "median_net": -99.16,
+      "mean_net": -97.46,
+      "mean_wr": 18.2,
+      "mean_trades": 392.0,
+      "profitable_symbols": [],
+      "strong_symbols": []
+    },
+    {
+      "config": "dip trend=0 nrs=0 band_tight",
+      "capital_kw": {
+        "sl_tighter": true,
+        "trend_filter": false,
+        "only_all5": false,
+        "use_real_sell": false,
+        "entry_mode": "dip"
+      },
+      "coins": 30,
+      "profitable": 0,
+      "strong": 0,
+      "median_net": -99.19,
+      "mean_net": -97.14,
+      "mean_wr": 18.2,
+      "mean_trades": 341.0,
+      "profitable_symbols": [],
+      "strong_symbols": []
+    },
+    {
+      "config": "dip trend=0 nrs=0 tp3.0_sl1.5",
+      "capital_kw": {
+        "tp_atr_mult": 3.0,
+        "sl_atr_mult": 1.5,
+        "trend_filter": false,
+        "only_all5": false,
+        "use_real_sell": false,
+        "entry_mode": "dip"
+      },
+      "coins": 30,
+      "profitable": 0,
+      "strong": 0,
+      "median_net": -99.19,
+      "mean_net": -97.31,
+      "mean_wr": 17.2,
+      "mean_trades": 371.0,
+      "profitable_symbols": [],
+      "strong_symbols": []
+    }
+  ]
+}
