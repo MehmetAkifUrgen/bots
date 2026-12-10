@@ -971,7 +971,7 @@ class TelegramNotifier:
         short_entry_window_minutes: int | None = None,
         short_top_gainers: int = 20,
         long_min_win_rate: float = 80.0,
-        long_min_profit_pct: float = 200.0,
+        long_min_profit_pct: float = 150.0,
         enable_short: bool = False,
     ) -> dict:
         """Process 4H signals: LONG on 4H Pine 5/5 (WR>=65%, Profit>=300%, instant), SHORT on 4H 5/5 + EMA200 (last 15m)."""
@@ -1298,7 +1298,7 @@ class TelegramNotifier:
                                 trail_dist_pct=2.00,
                                 close_stop_pct=3.20,
                                 hard_stop_pct=3.20,
-                                use_early_be=True,
+                                use_early_be=False,
                                 early_be_trig_pct=0.80,
                                 tp1_partial_close=True,
                                 entry_bar_open_time=ev.prev_bar_open_time,

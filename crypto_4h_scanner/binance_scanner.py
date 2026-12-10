@@ -360,12 +360,12 @@ class Binance4hScanner:
                 sym, interval=eff_tf, initial_limit=1500, pages=4, max_rows=5000
             )
         # WR/backtest, canlı v3.15 execution parametreleriyle BİREBİR aynı olmalı:
-        # erken kâr kilidi AÇIK (+%0.80 tetik -> SL giriş+%0.60'a kilitlenir),
-        # sabit -%3.20 stop, TP1'de kısmi kapanış var.
+        # erken kâr kilidi KAPALI (istemiyoruz; her seferinde +%0.60'a kilitlenip erken satıyordu),
+        # sabit -%3.20 stop, TP1'de (+%2.40) kısmi kapanış + kalan trailing (peak -%2.00).
         # (Aksi halde backtest WR'si, canlıda tutulamayan bir değer üretir.)
         ev = evaluate_futures_v315_system(
             df_ohlcv,
-            use_early_be=True,
+            use_early_be=False,
             early_be_trig_pct=0.80,
             tp1_pct=2.40,
             fee_buffer_pct=0.60,

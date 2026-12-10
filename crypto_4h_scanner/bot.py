@@ -452,7 +452,7 @@ def _process_silent_real_v3(
                 trail_dist_pct=2.00,
                 close_stop_pct=3.20,
                 hard_stop_pct=3.20,
-                use_early_be=True,
+                use_early_be=False,
                 early_be_trig_pct=0.80,
                 tp1_partial_close=True,
                 entry_bar_open_time=ev.prev_bar_open_time,
@@ -648,7 +648,7 @@ def main() -> None:
     long_window_min = int(os.getenv("LONG_ENTRY_WINDOW_MINUTES", "0"))
     short_window_min = int(os.getenv("SHORT_ENTRY_WINDOW_MINUTES", "15"))
     long_min_wr = float(os.getenv("LONG_MIN_WIN_RATE", "80.0"))
-    long_min_profit = float(os.getenv("LONG_MIN_PROFIT_PCT", "200.0"))
+    long_min_profit = float(os.getenv("LONG_MIN_PROFIT_PCT", "150.0"))
     effective_poll = min(args.poll_seconds, 60)
 
     scan_interval = os.getenv("V3_TIMEFRAME", "4h").strip().lower()
@@ -660,7 +660,7 @@ def main() -> None:
     short_top_n = int(os.getenv("SHORT_TOP_GAINERS", "20")) or 20
     mode_badge = "GERÇEK BİNANCE"
     trade_mode_str = (
-        f"{mode_badge} (${real_min_usd:.0f}-${real_max_usd:.0f}, Max {real_max_pos} poz, {tf_badge_tr} v3.15 Erken Kıpırtı: TP1 +%2.40, Erken Kilit +%1.20, Trail %2.00)"
+        f"{mode_badge} (${real_min_usd:.0f}-${real_max_usd:.0f}, Max {real_max_pos} poz, {tf_badge_tr} v3.15 Erken Kıpırtı: TP1 +%2.40 %50, kalan Trail %2.00, erken kâr kilidi KAPALI)"
         if trader
         else "KAPALI (Sadece Bildirim)"
     )
